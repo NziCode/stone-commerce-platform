@@ -440,11 +440,37 @@
                         </div>
 
                         {{-- Pagination --}}
-                        <div class="col-lg-12 pt-10">
-                            <div class="pagination-wrap">
-                                {{ $products->appends(request()->query())->links() }}
+                        @if($products->hasPages())
+                            @php
+                                // .pagination is a flex row with no direction override, so in rtl the browser
+                                // itself reverses which physical side "previous"/"next" land on - the chevron
+                                // glyphs must swap too, or they end up pointing the wrong way.
+                                $isRtl = in_array(app()->getLocale(), ['fa', 'ar']);
+                            @endphp
+                            <div class="col-lg-12 pt-10">
+                                <div class="pagination-wrap">
+                                    <nav>
+                                        <ul class="pagination pagination-custom justify-content-center">
+                                            <li class="page-item {{ $products->onFirstPage() ? 'disabled' : '' }}">
+                                                <a class="page-link" href="{{ $products->previousPageUrl() }}">
+                                                    <i class="{{ $isRtl ? 'ion-ios-arrow-forward' : 'ion-ios-arrow-back' }}"></i>
+                                                </a>
+                                            </li>
+                                            @for($i = 1; $i <= $products->lastPage(); $i++)
+                                                <li class="page-item {{ $products->currentPage() === $i ? 'active' : '' }}">
+                                                    <a class="page-link" href="{{ $products->url($i) }}">{{ $i }}</a>
+                                                </li>
+                                            @endfor
+                                            <li class="page-item {{ !$products->hasMorePages() ? 'disabled' : '' }}">
+                                                <a class="page-link" href="{{ $products->nextPageUrl() }}">
+                                                    <i class="{{ $isRtl ? 'ion-ios-arrow-back' : 'ion-ios-arrow-forward' }}"></i>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </nav>
+                                </div>
                             </div>
-                        </div>
+                        @endif
 
                     @else
                         <div class="no-products-found">

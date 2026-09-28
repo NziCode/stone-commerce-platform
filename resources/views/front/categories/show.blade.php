@@ -129,13 +129,19 @@
                             @endforeach
                         </div>
 
+                        @php
+                            // .pagination is a flex row with no direction override, so in rtl the browser
+                            // itself reverses which physical side "previous"/"next" land on - the chevron
+                            // glyphs must swap too, or they end up pointing the wrong way.
+                            $isRtl = in_array(app()->getLocale(), ['fa', 'ar']);
+                        @endphp
                         <div class="col-lg-12 pt-10">
                             <div class="pagination-wrap">
                                 <nav>
                                     <ul class="pagination pagination-custom justify-content-center">
                                         <li class="page-item {{ $products->onFirstPage() ? 'disabled' : '' }}">
                                             <a class="page-link" href="{{ $products->previousPageUrl() }}">
-                                                <i class="ion-ios-arrow-back"></i>
+                                                <i class="{{ $isRtl ? 'ion-ios-arrow-forward' : 'ion-ios-arrow-back' }}"></i>
                                             </a>
                                         </li>
                                         @for($i = 1; $i <= $products->lastPage(); $i++)
@@ -145,7 +151,7 @@
                                         @endfor
                                         <li class="page-item {{ !$products->hasMorePages() ? 'disabled' : '' }}">
                                             <a class="page-link" href="{{ $products->nextPageUrl() }}">
-                                                <i class="ion-ios-arrow-forward"></i>
+                                                <i class="{{ $isRtl ? 'ion-ios-arrow-back' : 'ion-ios-arrow-forward' }}"></i>
                                             </a>
                                         </li>
                                     </ul>

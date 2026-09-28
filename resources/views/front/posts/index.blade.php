@@ -27,12 +27,18 @@
                     @endforelse
 
                     @if($posts->hasPages())
+                        @php
+                            // .pagination is a flex row with no direction override, so in rtl the browser
+                            // itself reverses which physical side "previous"/"next" land on - the chevrons
+                            // must swap too, or they end up pointing the wrong way.
+                            $isRtl = in_array($locale, ['fa', 'ar']);
+                        @endphp
                         <div class="pt-6">
                             <nav>
                                 <ul class="pagination justify-content-center">
                                     <li class="page-item {{ $posts->onFirstPage() ? 'disabled' : '' }}">
                                         <a class="page-link" href="{{ $posts->previousPageUrl() }}">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M15 18l-6-6 6-6"/></svg>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="{{ $isRtl ? 'M9 18l6-6-6-6' : 'M15 18l-6-6 6-6' }}"/></svg>
                                         </a>
                                     </li>
                                     @for($i = 1; $i <= $posts->lastPage(); $i++)
@@ -42,7 +48,7 @@
                                     @endfor
                                     <li class="page-item {{ !$posts->hasMorePages() ? 'disabled' : '' }}">
                                         <a class="page-link" href="{{ $posts->nextPageUrl() }}">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 18l6-6-6-6"/></svg>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="{{ $isRtl ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6' }}"/></svg>
                                         </a>
                                     </li>
                                 </ul>
