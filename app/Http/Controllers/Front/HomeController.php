@@ -33,19 +33,23 @@ class HomeController extends Controller
         JsonLd::setTitle($siteName);
         $sliders = Slider::active()->get();
 
+        // featured: export-grade stones only; sold ones still show (with the sold stamp), just not reserved/unavailable
         $featuredProducts = Product::active()
-            ->available()
+            ->whereIn('status', ['available', 'sold'])
             ->featured()
+            ->inMainCategory('export')
             ->with(['media', 'categories', 'attributes', 'attributes.attribute'])
             ->ordered()
             ->limit(8)
             ->get();
 
+        // latest: export or saw-cut, available only
         $latestProducts = Product::active()
             ->available()
+            ->whereHas('mainCategory', fn ($q) => $q->whereIn('key', ['export', 'saw-cut']))
             ->with(['media', 'categories', 'attributes', 'attributes.attribute'])
             ->latest()
-            ->limit(8)
+            ->limit(10)
             ->get();
 
         $rootCategories = Category::active()
