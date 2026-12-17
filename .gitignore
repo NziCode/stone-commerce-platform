@@ -28,7 +28,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
-/.claude
 *.zip
 *.tar.gz
 *.sql
