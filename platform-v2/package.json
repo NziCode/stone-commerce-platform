@@ -1,0 +1,30 @@
+{
+  "name": "stone-platform-v2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev:accounting": "node node_modules/next/dist/bin/next dev apps/accounting --port 3000",
+    "lint:accounting": "eslint apps/accounting packages/ui",
+    "build:accounting": "node node_modules/next/dist/bin/next build apps/accounting --webpack",
+    "dev:storefront": "node node_modules/next/dist/bin/next dev apps/storefront --port 3001",
+    "lint:storefront": "eslint apps/storefront",
+    "build:storefront": "node node_modules/next/dist/bin/next build apps/storefront --webpack",
+    "start:storefront": "node node_modules/next/dist/bin/next start apps/storefront --hostname 127.0.0.1 --port 3001"
+  },
+  "dependencies": {
+    "@fontsource/vazirmatn": "^5.2.0",
+    "next": "16.5.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "^4.1.0",
+    "typescript": "5.9.3"
+  }
+}

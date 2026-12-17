@@ -1,0 +1,210 @@
+'use client'
+
+import { date as displayDate, moneyWithUnit } from '../../../packages/ui/values'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Accounts, ReferenceField, ReferencePicker, account, party, source } from './reference-picker'
+import { Badge, Button, Card,  digits, NumericField, number, PageHeader, Pagination, State } from '../../../packages/ui/accounting'
+import { Field, Toast } from '../../../packages/ui/controls'
+import { panelUrl, request } from '../lib/api'
+
+const root = '/sales-invoices'
+const names = {
+  buyer_id:'خریدار', date:'تاریخ شمسی', rial_rate:'نرخ دستی ریال', discount_minor:'تخفیف',
+  receivable_account_id:'سرفصل مطالبات', revenue_account_id:'سرفصل فروش', cost_account_id:'سرفصل بهای فروش',
+  inventory_account_id:'سرفصل موجودی', product_id:'سنگ', price_per_ton_minor:'قیمت هر تن',
+  amount_minor:'مبلغ تخصیص', source_id:'پرداخت، چک یا پیش‌پرداخت',
+}
+const moneyFields = ['price_per_ton_minor','discount_minor','amount_minor']
+const isDigits = value => /^[0-9]+$/.test(value || '')
+const displayMoney = (value,currency) => <><bdi>{moneyWithUnit(value,currency)}</bdi></>
+const saleChoices = {buyer_id:party('customer'),receivable_account_id:{...account('asset',{no_fund:1}),depends:{exclude:'inventory_account_id'}},
+  revenue_account_id:account('revenue',{no_fund:1}),cost_account_id:account('expense',{no_fund:1}),
+  inventory_account_id:{...account('asset',{no_fund:1}),depends:{exclude:'receivable_account_id'}},
+  product_id:{kind:'sale-stone',depends:{account:'inventory_account_id'},unique:true}}
+const fields = (keys, allocation, prefix = '', currency) => keys.map(name =>
+  moneyFields.includes(name) || ['date','rial_rate'].includes(name)
+    ? <NumericField currency={currency} key={name} name={prefix+name} label={names[name]} kind={name === 'date' ? 'date' : name === 'rial_rate' ? 'rate' : 'money'} defaultValue={name === 'discount_minor' ? '0' : ''}/>
+    : <ReferenceField key={name} name={prefix+name} label={names[name]} required defaultValue={name === 'discount_minor' ? '0' : undefined} lookup={name === 'source_id' ? allocation : saleChoices[name]}/>)
+const formData = event => Object.fromEntries(new FormData(event.currentTarget))
+
+export default function Sales({ permissions, initialForm = false }) {
+  const [mode,setMode] = useState(initialForm ? 'new' : 'list')
+  const [descending,setDescending] = useState(true)
+  const [error,setError] = useState(false)
+  const [preview,setPreview] = useState(null)
+  const formRef = useRef(null)
+  const [rows,setRows] = useState(null)
+  const [stoneCode,setStoneCode] = useState('')
+  const [sale,setSale] = useState(null)
+  const [lineCount,setLineCount] = useState(1)
+  const [message,setMessage] = useState('')
+  const [busy,setBusy] = useState(false)
+  const [pending,setPending] = useState(null)
+  const write = permissions.includes('sales.write')
+  async function run(task) {
+    setBusy(true)
+    setMessage(''); setError(false)
+    try { await task() }
+    catch (cause) { setMessage(cause.message); setError(true) }
+    finally { setBusy(false) }
+  }
+  async function list(page = 1, code = stoneCode) {
+    setRows((await request(root + '?' + new URLSearchParams({page, stone_code:code}))).data)
+  }
+  async function open(id) {
+    setSale((await request(root + '/' + id)).data)
+  }
+  function save(path,body) {
+    const signature = JSON.stringify([path,body])
+    const key = pending?.signature === signature ? pending.key : crypto.randomUUID()
+    setPending({signature,key})
+    run(async () => {
+      const { data } = await request(root + path,{method:'POST',body,idempotencyKey:key})
+      setPending(null)
+      await open(path ? sale.id : data.id)
+      await list()
+      setMode('list')
+      setMessage('سند ثبت شد.')
+    })
+  }
+  function create(event) {
+    event.preventDefault()
+    const body = formData(event)
+    body.lines = Array.from({length:lineCount},(_,i) => Object.fromEntries(
+      ['product_id','price_per_ton_minor','discount_minor'].map(name => {
+        const key = i + '.' + name
+        const value = body[key]
+        delete body[key]
+        return [name,value]
+      })
+    ))
+    save('',body)
+  }
+  const estimate = useCallback(async (form, signal) => {
+    const values = Object.fromEntries(new FormData(form))
+    setPreview(null)
+    const inputs = Array.from({length:lineCount},(_,index) => ({
+      id:values[index+'.product_id'], price:values[index+'.price_per_ton_minor'], discount:values[index+'.discount_minor'],
+    }))
+    if (inputs.some(row => !row.id || !isDigits(row.price) || !isDigits(row.discount)) || !isDigits(values.discount_minor)) {
+      setPreview({message:'سنگ، قیمت و تخفیف هر ردیف را تکمیل کنید.'})
+      return
+    }
+    const fingerprint = JSON.stringify([inputs,values.discount_minor,values.currency_code])
+    setPreview({message:'در حال دریافت وزن باسکول…'})
+    try {
+      const weights = await Promise.all(inputs.map(row => request('/reports/inventory?product_id=' + encodeURIComponent(row.id),{signal})))
+      const current = Object.fromEntries(new FormData(form))
+      const currentInputs = inputs.map((_,i) => ({id:current[i+'.product_id'],price:current[i+'.price_per_ton_minor'],discount:current[i+'.discount_minor']}))
+      if (signal?.aborted || fingerprint !== JSON.stringify([currentInputs,current.discount_minor,current.currency_code])) return
+      const amounts = inputs.map((row,i) => {
+        const grams = weights[i].data.page.data[0]?.weighbridge_weight_grams
+        if (!grams) throw new Error('وزن باسکول از گزارش موجودی در دسترس نیست.')
+        return (BigInt(grams)*BigInt(row.price)+500000n)/1000000n - BigInt(row.discount)
+      })
+      const net = amounts.reduce((sum,value) => sum + value,0n) - BigInt(values.discount_minor)
+      if (amounts.some(value => value <= 0n) || net <= 0n) throw new Error('قیمت و تخفیف را بررسی کنید.')
+      setPreview({amount:net.toString(),currency:values.currency_code})
+    } catch (cause) { if (!signal?.aborted) setPreview({message:cause.message}) }
+  },[lineCount])
+
+  useEffect(() => {
+    const form = formRef.current
+    if (!form) return
+    let timer
+    let controller
+    function schedule() {
+      clearTimeout(timer)
+      controller?.abort()
+      controller = new AbortController()
+      timer = setTimeout(() => estimate(form,controller.signal),420)
+    }
+    form.addEventListener('input',schedule)
+    form.addEventListener('change',schedule)
+    schedule()
+    return () => {
+      clearTimeout(timer)
+      controller?.abort()
+      form.removeEventListener('input',schedule)
+      form.removeEventListener('change',schedule)
+    }
+  },[estimate,mode])
+
+  const listed = rows ? [...rows.data].sort((a,b) => {
+    const order = String(a.jalali_date).localeCompare(String(b.jalali_date))
+    return descending ? -order : order
+  }) : []
+  return <section dir="rtl">
+    <PageHeader title="فروش سنگ" description="پیش‌فاکتورها، فاکتورها و دریافت‌های فروش">
+      {write && mode !== 'new' && <Button variant="primary" icon="plus" onClick={() => {setMode('new');setPreview(null)}}>سند فروش جدید</Button>}
+      {mode === 'new' && <Button icon="arrow" onClick={() => setMode('list')}>فهرست فروش</Button>}
+    </PageHeader>
+    <Toast message={message} error={error}/>
+    {mode === 'list' && <Card>
+      <form className="sales-filter" onSubmit={event => {event.preventDefault();run(() => list())}}>
+        <Field label="کد سنگ"><input placeholder="جست‌وجو با کد سنگ" value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
+        <Button type="submit" icon="search" disabled={busy}>نمایش فروش‌ها</Button>
+        <Button type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => list(1,''))}}>پاک‌کردن فیلتر</Button>
+        <ReferencePicker name="sale_lookup" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => id && run(() => open(id))}/>
+      </form>
+      {busy && !rows ? <State kind="loading">در حال دریافت فروش‌ها…</State> : listed.length ? <>
+        <div className="scroll"><table><thead><tr><th>شمارهٔ سند</th><th>خریدار</th><th aria-sort={descending?'descending':'ascending'}><button onClick={() => setDescending(!descending)}>تاریخ {descending?'↓':'↑'}</button></th><th>وضعیت</th><th>خالص سند</th><th>جزئیات</th></tr></thead>
+          <tbody>{listed.map(row => <tr key={row.id}><td>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</td><td>{row.buyer_name ?? '—'}</td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
+            <td>{displayMoney(row.net_minor,row.currency_code)}</td><td><Button disabled={busy} onClick={() => run(() => open(row.id))}>بازکردن سند</Button></td></tr>)}</tbody>
+        </table></div>
+        <Pagination current={rows.current_page} last={rows.last_page} busy={busy} onPage={page => run(() => list(page))}/>
+      </> : <State>{rows ? 'سندی برای این جست‌وجو وجود ندارد.' : 'برای دیدن فهرست، «نمایش فروش‌ها» را بزنید.'}</State>}
+    </Card>}
+    {write && mode === 'new' && <form ref={formRef} className="sales-grid" onSubmit={create}>
+      <div>
+        <fieldset className="sales-block" disabled={busy}><legend>مشخصات سند</legend><div className="sales-field-grid">
+          <Field label="نوع سند"><select name="kind"><option value="proforma">پیش‌فاکتور</option><option value="invoice">فاکتور</option></select></Field>
+          {fields(['buyer_id','date'])}
+          <Field label="ارز"><select name="currency_code"><option value="USD">دلار</option><option value="IRR">ریال</option><option value="EUR">یورو</option></select></Field>
+          <Field label="نوع نرخ"><select name="rate_type"><option value="fixed">ثابت</option><option value="floating">شناور</option></select></Field>
+          {fields(['rial_rate'])}
+        </div></fieldset>
+        <fieldset className="account-block" disabled={busy}>
+          <Accounts>{fields(['receivable_account_id','revenue_account_id','cost_account_id','inventory_account_id'])}</Accounts>
+        </fieldset>
+        <fieldset className="sales-block" disabled={busy}><legend>سنگ‌ها و تخفیف</legend>
+          {Array.from({length:lineCount},(_,i) => <div className="sales-line" key={i}><h3>سنگ {digits(i+1)}</h3>
+            <div className="sales-field-grid">{fields(['product_id','price_per_ton_minor','discount_minor'], null, i+'.')}</div></div>)}
+          <div className="row"><Button type="button" icon="plus" disabled={lineCount >= 50} onClick={() => {setLineCount(lineCount+1);setPreview(null)}}>افزودن سنگ</Button>
+            <Button type="button" disabled={lineCount <= 1} onClick={() => {setLineCount(lineCount-1);setPreview(null)}}>حذف آخرین ردیف</Button></div>
+          <NumericField name="discount_minor" defaultValue="0" label="تخفیف کل سند"/>
+        </fieldset>
+      </div>
+      <Card className="sales-total"><h2>جمع سند</h2><p>{digits(lineCount)} ردیف سنگ</p>
+        <div aria-live="polite">{preview?.amount ? <strong>{displayMoney(preview.amount,preview.currency)}</strong> : <p>{preview?.message || 'برای برآورد مبلغ خالص، وزن ثبت‌شدهٔ سنگ از موجودی خوانده می‌شود.'}</p>}</div>
+        <Button type="submit" variant="primary" disabled={busy}>ثبت سند</Button>
+      </Card>
+    </form>}
+    {sale && mode === 'list' && <article className="ui-card sales-document">
+      <h3>{sale.status === 'proforma' ? 'پیش‌فاکتور' : 'فاکتور'} {digits(sale.invoice_number ?? sale.proforma_number)} <Badge status={sale.status}/></h3>
+      <p>{sale.buyer?.name_fa} · <bdi>{displayDate(sale.jalali_date)}</bdi></p>
+      <div className="table-region" tabIndex={0}><table><thead><tr><th>سنگ</th><th>کد سنگ</th><th>وزن باسکول (گرم)</th><th>خالص</th><th>سود (ریال)</th></tr></thead>
+        <tbody>{sale.lines.map(line => <tr key={line.id}><td>{line.name_fa}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td>
+          <td>{number(line.weight_grams)}</td><td>{displayMoney(line.net_minor,sale.currency_code)}</td><td>{number(line.profit_irr)}</td></tr>)}</tbody></table></div>
+      <p>خالص {displayMoney(sale.net_minor,sale.currency_code)} · مانده {displayMoney(sale.outstanding_minor,sale.currency_code)}</p>
+      <a href={panelUrl('/sale-print/?id=' + sale.id)} target="_blank" rel="noopener">نمای چاپ</a>
+      {write && sale.status === 'proforma' && <button disabled={busy} onClick={() => save('/' + sale.id + '/post',{})}>تبدیل به فاکتور</button>}
+      {write && sale.status === 'posted' && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/allocations',formData(e))}}>
+        <label>منبع<select name="kind"><option value="fund">وجه نقد یا بانکی</option><option value="cheque">چک دریافتی</option></select></label>
+        {fields(['source_id','amount_minor'],source('sale-source',sale.id),'',sale.currency_code)}<button disabled={busy}>تخصیص دریافت</button>
+      </form>}
+      {write && sale.status === 'posted' && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/advances',formData(e))}}>
+        <h4>تطبیق پیش‌پرداخت سایت</h4>{fields(['source_id','amount_minor','date','rial_rate'],{kind:'advance-source',params:{parent:sale.id}},'',sale.currency_code)}
+        <button disabled={busy}>تطبیق</button>
+      </form>}
+      <ul>{sale.allocations.map(item => <li key={item.id}>{moneyWithUnit(item.amount_minor,sale.currency_code)} · {item.effective ? 'مؤثر' : 'بی‌اثر'}
+        {write && sale.status === 'posted' && !item.removed_at && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/allocations/' + item.id + '/remove',formData(e))}}>
+          {item.adjustment_journal_id && fields(['date'])}<button disabled={busy}>لغو تخصیص</button>
+        </form>}</li>)}</ul>
+      {sale.status === 'posted' && permissions.includes('ledger.reverse') && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/reverse',formData(e))}}>
+        {fields(['date'])}<button disabled={busy}>معکوس‌کردن فروش</button>
+      </form>}
+    </article>}
+  </section>
+}

@@ -1,0 +1,110 @@
+'use client'
+
+import { date as displayDate, moneyWithUnit, digits } from '../../../packages/ui/values'
+
+import { useState } from 'react'
+import { Accounts, ReferenceField, account, fund, party } from './reference-picker'
+import { download, request } from '../lib/api'
+
+const statuses = {
+  registered: 'ثبت‌شده', deposited: 'در جریان وصول', collected: 'وصول یا پرداخت قطعی',
+  bounced: 'برگشتی', returned: 'عودت‌شده', cancelled: 'ابطال‌شده', endorsed: 'ظهرنویسی‌شده',
+}
+const directionLabels = { received: 'دریافتی', issued: 'صادره' }
+const forms = {
+  book: ['دسته‌چک جدید', 'cash_account_id label first_number last_number'],
+  received: ['چک دریافتی', 'party_id cheque_number bank_name branch_name sayad_id issued_on due_on date currency_code amount_minor party_account_id clearing_account_id deposit_account_id usd eur notes'],
+  issued: ['چک صادره', 'party_id chequebook_id cheque_number bank_name branch_name sayad_id issued_on due_on date currency_code amount_minor party_account_id clearing_account_id usd eur notes'],
+  transition: ['تغییر وضعیت', 'status id date cash_account_id endorsee_party_id endorsee_account_id'],
+  reverse: ['اصلاح وصول یا پرداخت قطعی', 'id date bank_reference'],
+}
+const names = { cash_account_id:'بانک', label:'عنوان دسته‌چک', first_number:'شماره آغاز', last_number:'شماره پایان', party_id:'طرف‌حساب',
+  chequebook_id:'دسته‌چک', cheque_number:'شماره چک', bank_name:'نام بانک', branch_name:'شعبه', sayad_id:'شناسه صیاد',
+  issued_on:'تاریخ صدور شمسی', due_on:'تاریخ سررسید شمسی', date:'تاریخ ثبت شمسی', currency_code:'ارز', amount_minor:'مبلغ',
+  party_account_id:'سرفصل طرف', clearing_account_id:'سرفصل اسناد چک', deposit_account_id:'سرفصل در جریان وصول', usd:'نرخ دلار به ریال',
+  eur:'نرخ یورو به ریال', notes:'یادداشت', id:'چک', status:'وضعیت', endorsee_party_id:'گیرنده ظهرنویسی',
+  endorsee_account_id:'سرفصل بدهی گیرنده', bank_reference:'مرجع شاهد گردش بانک', from:'شروع سررسید شمسی', to:'پایان سررسید شمسی',
+  bank:'نام بانک', direction:'جهت' }
+const read = form => Object.fromEntries([...new FormData(form)].filter(([, value]) => value !== ''))
+function field(key, options, action) {
+  const primary = action === 'issued' ? 'liability' : 'asset'
+  const lookups = {id:action === 'reverse' ? {kind:'cheque-reverse'} : {kind:'cheque',depends:{status:'status'}},
+    cash_account_id:fund({fund_kind:'bank'},{currency:'currency_code'}), party_id:party(), endorsee_party_id:party(),
+    chequebook_id:{kind:'book',depends:{currency:'currency_code'}}, party_account_id:account(primary,{no_fund:1}),
+    clearing_account_id:{...account(primary,{no_fund:1}),depends:{exclude:'party_account_id'}},
+    deposit_account_id:{...account('asset',{no_fund:1}),depends:{exclude:'clearing_account_id',exclude_also:'party_account_id'}}, endorsee_account_id:account('liability',{no_fund:1})}
+  return options ? <label key={key}>{names[key]}<select name={key}>{Object.entries(options).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+    : <ReferenceField key={key} name={key} label={names[key]} lookup={lookups[key]} required={key.endsWith('_account_id') && lookups[key]?.kind === 'account' && action !== 'transition'}/>
+}
+export default function Cheques({ permissions }) {
+  const [action, setAction] = useState('received')
+  const [calendarKey,setCalendarKey] = useState(0)
+  const [rows, setRows] = useState([])
+  const [books, setBooks] = useState([])
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [command, setCommand] = useState(null)
+  const edit = permissions.includes('cheques.write')
+  async function run(task) {
+    setBusy(true)
+    setMessage('')
+    try { await task() }
+    catch (error) { setMessage(error.message) }
+    finally { setBusy(false) }
+  }
+  function submit(e) {
+    e.preventDefault()
+    const { id, usd, eur, issuer_confirmed, ...body } = read(e.currentTarget)
+    let path = 'cheques'
+    if (action === 'book') path = 'chequebooks'
+    else if (action === 'transition') path += '/' + id + '/transition'
+    else if (action === 'reverse') path += '/' + id + '/reverse-settlement'
+    else {
+      body.direction = action
+      if (issuer_confirmed) body.issuer_confirmed = issuer_confirmed === 'yes'
+      body.rates = { ...(usd && { USD: usd }), ...(eur && { EUR: eur }) }
+    }
+    const fingerprint = JSON.stringify([path, body])
+    const key = command?.fingerprint === fingerprint ? command.key : crypto.randomUUID()
+    setCommand({ fingerprint, key })
+    run(async () => {
+      const { data } = await request('/finance/' + path, { method:'POST', body, idempotencyKey:key })
+      setCommand(null)
+      setMessage('ثبت شد. شناسه ' + data.id + (data.status ? ' · ' + statuses[data.status] : ''))
+    })
+  }
+  function calendar(e) {
+    e.preventDefault()
+    const params = new URLSearchParams(read(e.currentTarget))
+    if (e.nativeEvent.submitter?.value === 'excel') {
+      params.set('format','excel')
+      run(() => download('/finance/cheques?' + params))
+    } else run(async () => setRows((await request('/finance/cheques?' + params)).data.rows))
+  }
+  return <section className="panel" dir="rtl">
+    <h2>چک‌ها و سررسید</h2><p role="status">{message}</p>
+    {edit && <>
+      <button disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>
+      {books.length > 0 && <ul>{books.map(book => <li key={book.id}>{book.label} · شناسه {book.id} · شماره‌های {book.first_number} تا {book.last_number}</li>)}</ul>}
+      <label>عملیات<select value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <form key={action} onSubmit={submit}><fieldset disabled={busy}>
+        {forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
+        {!["book","reverse"].includes(action) && <Accounts>{forms[action][1].split(' ').filter(key => key.endsWith('_account_id') && !['cash_account_id'].includes(key)).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}</Accounts>}
+        {['received','issued'].includes(action) && <label>تأیید دستی صادرکننده<select name="issuer_confirmed"><option value="">ثبت نشده</option><option value="yes">تأیید</option><option value="no">عدم تأیید</option></select></label>}
+        <button>ثبت</button>
+      </fieldset></form>
+    </>}
+    <form key={calendarKey} onSubmit={calendar}>
+      {['from','to','bank','party_id'].map(key => field(key))}
+      {field('status', {'':'همه چک‌های باز',...statuses})}
+      {field('direction', {'':'هر دو جهت',...directionLabels})}
+      <button disabled={busy}>نمایش سررسیدها</button><button disabled={busy} value="excel">خروجی اکسل</button><button type="button" disabled={busy} onClick={()=>{setCalendarKey(calendarKey+1);setRows([])}}>پاک‌کردن فیلتر</button>
+    </form>
+    <div className="table-region" tabIndex={0}><table><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{rows.map(row => <tr key={row.id}><td>{row.id}</td><td>{directionLabels[row.direction]} {digits(row.cheque_number)}</td><td>{directionLabels[row.direction]}</td><td>{row.party_name ?? '—'}</td><td>{row.bank_name}</td>
+        <td>{row.overdue ? <strong>{displayDate(row.due_jalali ?? row.due_on)} · گذشته از موعد</strong> : displayDate(row.due_on)}</td>
+        <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td>{statuses[row.status]}</td></tr>)}</tbody>
+    </table></div>
+  </section>
+}
+
