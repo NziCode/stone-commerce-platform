@@ -1,0 +1,155 @@
+'use client'
+
+import { date as displayDate, moneyWithUnit, digits, currencies } from '../../../packages/ui/values'
+
+import { useState } from 'react'
+import { Accounts, ReferenceField, ReferencePicker, account, party, source } from './reference-picker'
+import { request } from '../lib/api'
+
+const root = '/purchase-invoices'
+const statusName = {draft:'پیش‌نویس',posted:'ثبت‌شده',reversed:'معکوس‌شده'}
+const fields = {
+  supplier_id:'تأمین‌کننده', date:'تاریخ شمسی', rial_rate:'نرخ دستی (ریال به‌ازای واحد ارز)',
+  inventory_account_id:'سرفصل موجودی', payable_account_id:'سرفصل بدهی',
+  freight_account_id:'سرفصل واسط حمل', name_fa:'نام فارسی سنگ', name_en:'نام انگلیسی سنگ', stone_code:'کد سنگ (برای ثبت قطعی الزامی)',
+  purchase_weight_kg:'وزن خرید (کیلوگرم)', price_per_ton_minor:'قیمت هر تن', freight_irr:'حمل (ریال)',
+  payment_rate:'نرخ دستی پرداخت ریالی به‌ازای یورو (اختیاری)', weighbridgeWeightKg:'وزن باسکول (کیلوگرم)', source_id:'سند پرداخت یا چک', amount_minor:'مبلغ تخصیص',
+}
+const headerKeys = 'supplier_id date rial_rate inventory_account_id payable_account_id freight_account_id'.split(' ')
+const lineKeys = 'name_fa name_en stone_code purchase_weight_kg price_per_ton_minor freight_irr'.split(' ')
+const choices = {supplier_id:party('supplier'),inventory_account_id:account('asset',{no_fund:1}),
+  payable_account_id:{...account('liability',{no_fund:1}),depends:{exclude:'inventory_account_id'}},
+  freight_account_id:{...account('liability',{no_fund:1}),depends:{exclude:'payable_account_id'}}}
+const field = (name, value, prefix = '', required = true, lookup = choices[name], currency) =>
+  <ReferenceField currency={currency} key={name} name={prefix+name} label={fields[name]} required={required} defaultValue={value} lookup={lookup}/>
+const read = form => Object.fromEntries(new FormData(form))
+
+export default function Purchases({ permissions }) {
+  const canWrite = permissions.includes('purchases.write')
+  const [detail, setDetail] = useState(null)
+  const [list, setList] = useState(null)
+  const [estimate, setEstimate] = useState(null)
+  const [stoneCode, setStoneCode] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [lineCount, setLineCount] = useState(1)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState(null)
+
+  async function run(task) {
+    setBusy(true)
+    setMessage('')
+    try { await task() }
+    catch (error) {
+      const details = (error.validation || []).map(({field, message}) => {
+        const stone = /^lines\.(\d+)\.stone_code$/.exec(field)
+        if (stone) return 'ردیف ' + (Number(stone[1]) + 1) + '، ' + message
+        return field === 'stone_code' ? message : field
+      })
+      setMessage([error.message, ...details].join(' · '))
+    } finally { setBusy(false) }
+  }
+  async function open(id) {
+    setDetail(await request(root + '/' + id))
+    setEditing(false)
+  }
+  async function page(number = 1, code = stoneCode) {
+    setList((await request(root + '?' + new URLSearchParams({page:number, stone_code:code}))).data)
+  }
+  function updateEstimate(formNode) {
+    if (!formNode.isConnected) return
+    const form = read(formNode)
+    let total = 0n
+    for (let i = 0; i < lineCount; i++) {
+      const match = /^(\d+)(?:[.](\d{1,3}))?$/.exec(form[i + '.purchase_weight_kg'] ?? '')
+      const price = form[i + '.price_per_ton_minor']
+      if (!match || !/^\d+$/.test(price ?? '')) { setEstimate(null); return }
+      const grams = BigInt(match[1]) * 1000n + BigInt((match[2] ?? '').padEnd(3,'0'))
+      total += (grams * BigInt(price) + 500000n) / 1000000n
+    }
+    setEstimate({ total, currency:form.currency_code, lines:lineCount })
+  }
+  function draft(event) {
+    event.preventDefault()
+    const form = read(event.currentTarget)
+    const body = Object.fromEntries([...headerKeys, 'currency_code'].map(key => [key, form[key]]))
+    body.lines = Array.from({ length: lineCount }, (_, index) =>
+      Object.fromEntries(lineKeys.map(key => [key, form[index + '.' + key]])))
+    run(async () => {
+      const result = await request(root + (detail ? '/' + detail.data.id : ''), { method:detail ? 'PATCH' : 'POST', body, etag:detail?.etag })
+      setDetail(result)
+      setEditing(false)
+      setMessage('پیش‌نویس ذخیره شد.')
+      await page()
+    })
+  }
+  function command(path, body) {
+    if (body.payment_rate === '') delete body.payment_rate
+    const target = root + '/' + detail.data.id + path
+    const signature = JSON.stringify([target,body,detail.etag])
+    const key = pending?.signature === signature ? pending.key : crypto.randomUUID()
+    setPending({signature,key})
+    run(async () => {
+      await request(target, { method:'POST', body, etag:detail.etag, idempotencyKey:key })
+      setPending(null)
+      setMessage('عملیات انجام شد.')
+      await open(detail.data.id)
+      await page(list?.current_page)
+    })
+  }
+  const record = detail?.data
+  return <section className="panel" dir="rtl">
+    <h2>خرید سنگ</h2><p role="status">{message}</p>
+    <div className="row">
+      <form onSubmit={event => {event.preventDefault();run(() => page())}}>
+        <label>جست‌وجو با کد سنگ<input value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></label>
+        <button disabled={busy}>نمایش خریدها</button><button type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
+      </form>
+      <ReferencePicker name="purchase_lookup" label="یافتن خرید" lookup={{kind:'purchase'}} onPick={id => id && run(() => open(id))}/>
+      {canWrite && <button disabled={busy} onClick={() => {setDetail(null);setLineCount(1);setEstimate(null);setEditing(true)}}>پیش‌نویس جدید</button>}
+    </div>
+    {list && <><div className="table-region" tabIndex={0}><table><thead><tr>{['شناسه','تأمین‌کننده','تاریخ','وضعیت','مبلغ'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{list.data.map(row => <tr key={row.id}><td><button disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td>{statusName[row.status]}</td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
+    </table></div><button disabled={busy || list.current_page <= 1} onClick={() => run(() => page(list.current_page - 1))}>صفحه قبل</button>
+    <button disabled={busy || list.current_page >= list.last_page} onClick={() => run(() => page(list.current_page + 1))}>صفحه بعد</button></>}
+    {editing && <form key={record?.id ?? 'new'} onSubmit={draft} onChange={event => {
+      const form = event.currentTarget
+      requestAnimationFrame(() => updateEstimate(form))
+    }}><fieldset disabled={busy}>
+      {headerKeys.filter(key => !key.endsWith('_account_id')).map(key => field(key, key === 'date' ? record?.jalali_date : record?.[key]))}
+      <Accounts>{headerKeys.filter(key => key.endsWith('_account_id')).map(key => field(key, record?.[key]))}</Accounts>
+      <label>ارز<select name="currency_code" defaultValue={record?.currency_code || 'IRR'}><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
+      {Array.from({ length: lineCount }, (_, index) => <fieldset key={index}><legend>سنگ {index + 1}</legend>
+        {lineKeys.map(key => field(key, record?.lines[index]?.[key], index + '.', !['name_en','stone_code'].includes(key)))}</fieldset>)}
+      <button type="button" onClick={() => setLineCount(lineCount + 1)} disabled={lineCount >= 50}>افزودن سنگ</button>
+      <button type="button" onClick={() => setLineCount(lineCount - 1)} disabled={lineCount <= 1}>حذف آخرین ردیف</button>
+      <output className="running-total" aria-live="polite">جمع بهای سنگ‌ها {estimate?.lines === lineCount ? moneyWithUnit(estimate.total,estimate.currency) : '—'}</output>
+      <button>ذخیره پیش‌نویس</button>
+    </fieldset></form>}
+    {record && !editing && <>
+      <h3>خرید {digits(record.id)} · {statusName[record.status]}</h3>
+      <p>تأمین‌کننده {record.supplier_name ?? '—'} · {displayDate(record.jalali_date)} · ارز {currencies[record.currency_code]} · مانده {moneyWithUnit(record.outstanding_minor,record.currency_code)}</p>
+      {canWrite && record.status === 'draft' && <><button disabled={busy} onClick={() => {setLineCount(record.lines.length);setEditing(true)}}>ویرایش</button>
+        <button disabled={busy} onClick={() => command('/post',{})}>ثبت قطعی</button></>}
+      <div className="table-region" tabIndex={0}><table><thead><tr>{['سنگ','شناسه سنگ','کد سنگ','وزن خرید','باسکول','اختلاف','بهای ریالی'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+        <tbody>{record.lines.map(line => <tr key={line.id}><td>{line.name_fa}{line.informational_expenses?.map(expense => <p key={expense.id}>هزینهٔ مرتبط · {expense.description} · {moneyWithUnit(expense.amount_minor,expense.currency_code)}</p>)}</td><td>{line.product_id ?? '—'}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td><td>{line.purchase_weight_kg}</td>
+          <td>{line.weighbridge_weight_kg ?? '—'}
+          {canWrite && record.status === 'posted' && <form onSubmit={e => {
+            e.preventDefault()
+            const body = read(e.currentTarget)
+            run(async () => setDetail(await request(root + '/' + record.id + '/lines/' + line.id + '/weighbridge',{method:'PATCH',body,etag:detail.etag})))
+          }} key={detail.etag}>{field('weighbridgeWeightKg',line.weighbridge_weight_kg)}<button disabled={busy}>ثبت باسکول</button></form>}</td>
+          <td>{line.weight_difference_kg ?? '—'}</td><td>{moneyWithUnit(line.landed_irr,"IRR")}</td></tr>)}</tbody></table></div>
+      <h4>پرداخت‌های تخصیص‌یافته</h4>
+      <ul>{record.allocations.map(item => <li key={item.id}>{item.cheque_id ? 'چک ' + item.cheque_id : 'سند پرداخت ' + item.fund_document_id} · {moneyWithUnit(item.amount_minor, record.currency_code)} · {item.effective ? 'مؤثر' : 'بی‌اثر'}</li>)}</ul>
+      {canWrite && record.status === 'posted' && <form onSubmit={e => {e.preventDefault();command('/allocations',read(e.currentTarget))}}>
+        <label>نوع<select name="kind"><option value="fund">پرداخت نقد یا حواله بانکی</option><option value="cheque">چک صادره</option></select></label>
+        {field('source_id',null,'',true,source('purchase-source',record.id))}{field('amount_minor',undefined,'',true,undefined,record.currency_code)}{record.currency_code === 'EUR' && field('payment_rate',null,'',false)}<button disabled={busy}>تخصیص پرداخت</button>
+      </form>}
+      {permissions.includes('ledger.reverse') && record.status === 'posted' && <form onSubmit={e => {e.preventDefault();command('/reverse',read(e.currentTarget))}}>
+        {field('date')}<button disabled={busy}>ثبت سند معکوس</button>
+      </form>}
+    </>}
+  </section>
+}
+
