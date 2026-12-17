@@ -27,10 +27,42 @@
 .tabler-accounting .reference-picker { position: relative; margin: 0; min-width: 0; }
 .tabler-accounting .reference-picker > div { background: var(--tblr-bg-surface); }
 .tabler-accounting .chart-host { min-width: 0; overflow: hidden; }
-.tabler-accounting .legacy-accounting.workspace { display: block; min-height: 0; }
+
 .tabler-accounting .card-table th { white-space: nowrap; }
 .b15-field-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr)); }
 .tabler-accounting .sales-total { position: sticky; top: 1rem; border-block-start: 3px solid #ff5a1f; }
 .tabler-accounting .sales-total strong { overflow-wrap: anywhere; }
 .brand-sidebar .navbar-collapse { visibility: visible; }
 .tabler-accounting .login-form .field + .field { margin-top: 1rem; }
+.tabler-module { min-width: 0; }
+.tabler-module .module-form, .tabler-module .module-section, .tabler-accounting .entry-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr));
+  align-items: end;
+}
+.tabler-module .module-form { margin-block: .8rem 1rem; }
+.tabler-module .module-section { grid-column: 1 / -1; margin: 0; padding: 1rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); }
+.tabler-module .module-section > legend { float: none; width: auto; padding-inline: .5rem; }
+.tabler-module .account-settings, .tabler-module .module-section > .module-section { grid-column: 1 / -1; }
+.tabler-module .table-responsive { margin-block: .75rem; }
+.tabler-accounting .tabler-dialog { border: 0; padding: 0; width: min(94vw, 42rem); background: transparent; }
+.tabler-accounting .tabler-dialog::backdrop { background: #0b214780; }
+.row-actions { position: relative; }
+.row-actions > summary { list-style: none; }
+.row-actions .dropdown-menu { position: static; margin-top: .25rem; }
+.tabler-accounting .form-selectgroup-item { margin-block: 0; }
+.tabler-accounting .input-group-text { color: #0b2147; }
+.tabler-accounting .field .input-group .form-control { width: 1%; }
+.tabler-accounting .sales-total { z-index: 1; }
+@media print {
+  .print-document .table-responsive { overflow: visible; }
+  .print-document { border: 0; }
+}
+.tabler-accounting { background: var(--tblr-bg-surface-secondary); color: #0b2147; }
+.tabler-accounting .page-header { margin-top: 0; }
+.tabler-accounting .chart-host .apexcharts-tooltip { direction: rtl; }
+.tabler-accounting .form-selectgroup { flex-wrap: wrap; }
+.tabler-accounting .card-table tfoot { background: var(--tblr-bg-surface-secondary); }
+.tabler-accounting a:focus-visible, .tabler-accounting summary:focus-visible { outline: 2px solid #123a7a; outline-offset: 3px; }
+.print-document.card { background: white; }

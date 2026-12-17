@@ -81,26 +81,26 @@ export default function Cheques({ permissions }) {
       run(() => download('/finance/cheques?' + params))
     } else run(async () => setRows((await request('/finance/cheques?' + params)).data.rows))
   }
-  return <section className="panel" dir="rtl">
+  return <section className="card card-body" dir="rtl">
     <h2>چک‌ها و سررسید</h2><p role="status">{message}</p>
     {edit && <>
-      <button disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>
+      <button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>
       {books.length > 0 && <ul>{books.map(book => <li key={book.id}>{book.label} · شناسه {book.id} · شماره‌های {book.first_number} تا {book.last_number}</li>)}</ul>}
-      <label>عملیات<select value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      <form key={action} onSubmit={submit}><fieldset disabled={busy}>
+      <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <form className="module-form" key={action} onSubmit={submit}><fieldset className="module-section" disabled={busy}>
         {forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
         {!["book","reverse"].includes(action) && <Accounts>{forms[action][1].split(' ').filter(key => key.endsWith('_account_id') && !['cash_account_id'].includes(key)).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}</Accounts>}
-        {['received','issued'].includes(action) && <label>تأیید دستی صادرکننده<select name="issuer_confirmed"><option value="">ثبت نشده</option><option value="yes">تأیید</option><option value="no">عدم تأیید</option></select></label>}
-        <button>ثبت</button>
+        {['received','issued'].includes(action) && <label className="field"><span className="form-label">تأیید دستی صادرکننده</span><select className="form-select" name="issuer_confirmed"><option value="">ثبت نشده</option><option value="yes">تأیید</option><option value="no">عدم تأیید</option></select></label>}
+        <button className="btn btn-primary">ثبت</button>
       </fieldset></form>
     </>}
-    <form key={calendarKey} onSubmit={calendar}>
+    <form className="module-form" key={calendarKey} onSubmit={calendar}>
       {['from','to','bank','party_id'].map(key => field(key))}
       {field('status', {'':'همه چک‌های باز',...statuses})}
       {field('direction', {'':'هر دو جهت',...directionLabels})}
-      <button disabled={busy}>نمایش سررسیدها</button><button disabled={busy} value="excel">خروجی اکسل</button><button type="button" disabled={busy} onClick={()=>{setCalendarKey(calendarKey+1);setRows([])}}>پاک‌کردن فیلتر</button>
+      <button className="btn btn-primary" disabled={busy}>نمایش سررسیدها</button><button className="btn btn-outline-secondary" disabled={busy} value="excel">خروجی اکسل</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setCalendarKey(calendarKey+1);setRows([])}}>پاک‌کردن فیلتر</button>
     </form>
-    <div className="table-region" tabIndex={0}><table><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+    <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}><td>{row.id}</td><td>{directionLabels[row.direction]} {digits(row.cheque_number)}</td><td>{directionLabels[row.direction]}</td><td>{row.party_name ?? '—'}</td><td>{row.bank_name}</td>
         <td>{row.overdue ? <strong>{displayDate(row.due_jalali ?? row.due_on)} · گذشته از موعد</strong> : displayDate(row.due_on)}</td>
         <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td>{statuses[row.status]}</td></tr>)}</tbody>

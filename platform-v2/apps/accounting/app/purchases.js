@@ -98,56 +98,56 @@ export default function Purchases({ permissions }) {
     })
   }
   const record = detail?.data
-  return <section className="panel" dir="rtl">
+  return <section className="card card-body" dir="rtl">
     <h2>خرید سنگ</h2><p role="status">{message}</p>
     <div className="row">
-      <form onSubmit={event => {event.preventDefault();run(() => page())}}>
-        <label>جست‌وجو با کد سنگ<input value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></label>
-        <button disabled={busy}>نمایش خریدها</button><button type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
+      <form className="module-form" onSubmit={event => {event.preventDefault();run(() => page())}}>
+        <label className="field"><span className="form-label">جست‌وجو با کد سنگ</span><input className="form-control" value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></label>
+        <button className="btn btn-primary" disabled={busy}>نمایش خریدها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
       </form>
       <ReferencePicker name="purchase_lookup" label="یافتن خرید" lookup={{kind:'purchase'}} onPick={id => id && run(() => open(id))}/>
-      {canWrite && <button disabled={busy} onClick={() => {setDetail(null);setLineCount(1);setEstimate(null);setEditing(true)}}>پیش‌نویس جدید</button>}
+      {canWrite && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => {setDetail(null);setLineCount(1);setEstimate(null);setEditing(true)}}>پیش‌نویس جدید</button>}
     </div>
-    {list && <><div className="table-region" tabIndex={0}><table><thead><tr>{['شناسه','تأمین‌کننده','تاریخ','وضعیت','مبلغ'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-      <tbody>{list.data.map(row => <tr key={row.id}><td><button disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td>{statusName[row.status]}</td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
-    </table></div><button disabled={busy || list.current_page <= 1} onClick={() => run(() => page(list.current_page - 1))}>صفحه قبل</button>
-    <button disabled={busy || list.current_page >= list.last_page} onClick={() => run(() => page(list.current_page + 1))}>صفحه بعد</button></>}
-    {editing && <form key={record?.id ?? 'new'} onSubmit={draft} onChange={event => {
+    {list && <><div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','تأمین‌کننده','تاریخ','وضعیت','مبلغ'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td>{statusName[row.status]}</td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
+    </table></div><button className="btn btn-outline-secondary" disabled={busy || list.current_page <= 1} onClick={() => run(() => page(list.current_page - 1))}>صفحه قبل</button>
+    <button className="btn btn-outline-secondary" disabled={busy || list.current_page >= list.last_page} onClick={() => run(() => page(list.current_page + 1))}>صفحه بعد</button></>}
+    {editing && <form className="module-form" key={record?.id ?? 'new'} onSubmit={draft} onChange={event => {
       const form = event.currentTarget
       requestAnimationFrame(() => updateEstimate(form))
-    }}><fieldset disabled={busy}>
+    }}><fieldset className="module-section" disabled={busy}>
       {headerKeys.filter(key => !key.endsWith('_account_id')).map(key => field(key, key === 'date' ? record?.jalali_date : record?.[key]))}
       <Accounts>{headerKeys.filter(key => key.endsWith('_account_id')).map(key => field(key, record?.[key]))}</Accounts>
-      <label>ارز<select name="currency_code" defaultValue={record?.currency_code || 'IRR'}><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
-      {Array.from({ length: lineCount }, (_, index) => <fieldset key={index}><legend>سنگ {index + 1}</legend>
+      <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency_code" defaultValue={record?.currency_code || 'IRR'}><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
+      {Array.from({ length: lineCount }, (_, index) => <fieldset className="module-section" key={index}><legend className="fs-4 fw-semibold">سنگ {index + 1}</legend>
         {lineKeys.map(key => field(key, record?.lines[index]?.[key], index + '.', !['name_en','stone_code'].includes(key)))}</fieldset>)}
-      <button type="button" onClick={() => setLineCount(lineCount + 1)} disabled={lineCount >= 50}>افزودن سنگ</button>
-      <button type="button" onClick={() => setLineCount(lineCount - 1)} disabled={lineCount <= 1}>حذف آخرین ردیف</button>
+      <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount + 1)} disabled={lineCount >= 50}>افزودن سنگ</button>
+      <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount - 1)} disabled={lineCount <= 1}>حذف آخرین ردیف</button>
       <output className="running-total" aria-live="polite">جمع بهای سنگ‌ها {estimate?.lines === lineCount ? moneyWithUnit(estimate.total,estimate.currency) : '—'}</output>
-      <button>ذخیره پیش‌نویس</button>
+      <button className="btn btn-primary">ذخیره پیش‌نویس</button>
     </fieldset></form>}
     {record && !editing && <>
       <h3>خرید {digits(record.id)} · {statusName[record.status]}</h3>
       <p>تأمین‌کننده {record.supplier_name ?? '—'} · {displayDate(record.jalali_date)} · ارز {currencies[record.currency_code]} · مانده {moneyWithUnit(record.outstanding_minor,record.currency_code)}</p>
-      {canWrite && record.status === 'draft' && <><button disabled={busy} onClick={() => {setLineCount(record.lines.length);setEditing(true)}}>ویرایش</button>
-        <button disabled={busy} onClick={() => command('/post',{})}>ثبت قطعی</button></>}
-      <div className="table-region" tabIndex={0}><table><thead><tr>{['سنگ','شناسه سنگ','کد سنگ','وزن خرید','باسکول','اختلاف','بهای ریالی'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      {canWrite && record.status === 'draft' && <><button className="btn btn-outline-secondary" disabled={busy} onClick={() => {setLineCount(record.lines.length);setEditing(true)}}>ویرایش</button>
+        <button className="btn btn-outline-secondary" disabled={busy} onClick={() => command('/post',{})}>ثبت قطعی</button></>}
+      <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['سنگ','شناسه سنگ','کد سنگ','وزن خرید','باسکول','اختلاف','بهای ریالی'].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{record.lines.map(line => <tr key={line.id}><td>{line.name_fa}{line.informational_expenses?.map(expense => <p key={expense.id}>هزینهٔ مرتبط · {expense.description} · {moneyWithUnit(expense.amount_minor,expense.currency_code)}</p>)}</td><td>{line.product_id ?? '—'}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td><td>{line.purchase_weight_kg}</td>
           <td>{line.weighbridge_weight_kg ?? '—'}
-          {canWrite && record.status === 'posted' && <form onSubmit={e => {
+          {canWrite && record.status === 'posted' && <form className="module-form" onSubmit={e => {
             e.preventDefault()
             const body = read(e.currentTarget)
             run(async () => setDetail(await request(root + '/' + record.id + '/lines/' + line.id + '/weighbridge',{method:'PATCH',body,etag:detail.etag})))
-          }} key={detail.etag}>{field('weighbridgeWeightKg',line.weighbridge_weight_kg)}<button disabled={busy}>ثبت باسکول</button></form>}</td>
+          }} key={detail.etag}>{field('weighbridgeWeightKg',line.weighbridge_weight_kg)}<button className="btn btn-outline-secondary" disabled={busy}>ثبت باسکول</button></form>}</td>
           <td>{line.weight_difference_kg ?? '—'}</td><td>{moneyWithUnit(line.landed_irr,"IRR")}</td></tr>)}</tbody></table></div>
       <h4>پرداخت‌های تخصیص‌یافته</h4>
       <ul>{record.allocations.map(item => <li key={item.id}>{item.cheque_id ? 'چک ' + item.cheque_id : 'سند پرداخت ' + item.fund_document_id} · {moneyWithUnit(item.amount_minor, record.currency_code)} · {item.effective ? 'مؤثر' : 'بی‌اثر'}</li>)}</ul>
-      {canWrite && record.status === 'posted' && <form onSubmit={e => {e.preventDefault();command('/allocations',read(e.currentTarget))}}>
-        <label>نوع<select name="kind"><option value="fund">پرداخت نقد یا حواله بانکی</option><option value="cheque">چک صادره</option></select></label>
-        {field('source_id',null,'',true,source('purchase-source',record.id))}{field('amount_minor',undefined,'',true,undefined,record.currency_code)}{record.currency_code === 'EUR' && field('payment_rate',null,'',false)}<button disabled={busy}>تخصیص پرداخت</button>
+      {canWrite && record.status === 'posted' && <form className="module-form" onSubmit={e => {e.preventDefault();command('/allocations',read(e.currentTarget))}}>
+        <label className="field"><span className="form-label">نوع</span><select className="form-select" name="kind"><option value="fund">پرداخت نقد یا حواله بانکی</option><option value="cheque">چک صادره</option></select></label>
+        {field('source_id',null,'',true,source('purchase-source',record.id))}{field('amount_minor',undefined,'',true,undefined,record.currency_code)}{record.currency_code === 'EUR' && field('payment_rate',null,'',false)}<button className="btn btn-outline-secondary" disabled={busy}>تخصیص پرداخت</button>
       </form>}
-      {permissions.includes('ledger.reverse') && record.status === 'posted' && <form onSubmit={e => {e.preventDefault();command('/reverse',read(e.currentTarget))}}>
-        {field('date')}<button disabled={busy}>ثبت سند معکوس</button>
+      {permissions.includes('ledger.reverse') && record.status === 'posted' && <form className="module-form" onSubmit={e => {e.preventDefault();command('/reverse',read(e.currentTarget))}}>
+        {field('date')}<button className="btn btn-primary" disabled={busy}>ثبت سند معکوس</button>
       </form>}
     </>}
   </section>

@@ -31,7 +31,7 @@ export function Button({ icon, children, variant = 'secondary', ...props }) {
   return <button className={'btn ' + (variant === 'primary' ? 'btn-primary' : 'btn-outline-secondary')} {...props}>{icon && <Icon name={icon}/>} {children}</button>
 }
 export function PageHeader({ title, description, children }) {
-  return <header className="page-header mb-4"><div className="row align-items-center"><div className="col"><h1 className="page-title">{title}</h1>{description && <div className="text-secondary mt-1">{description}</div>}</div>{children && <div className="col-auto ms-auto d-flex flex-wrap gap-2">{children}</div>}</div></header>
+  return <header className="page-header mb-4"><div className="row align-items-center"><div className="col"><ol className="breadcrumb breadcrumb-arrows mb-2" aria-label="مسیر صفحه"><li className="breadcrumb-item"><a href="#home">پنل حسابداری</a></li><li className="breadcrumb-item active" aria-current="page">{title}</li></ol><div className="page-pretitle">گروه تجاری EN</div><h1 className="page-title">{title}</h1>{description && <div className="text-secondary mt-1">{description}</div>}</div>{children && <div className="col-auto ms-auto d-flex flex-wrap gap-2">{children}</div>}</div></header>
 }
 export function Card({ children, className = '' }) {
   return <section className={'card ' + className}><div className="card-body">{children}</div></section>
@@ -75,7 +75,7 @@ export function NumericField({ name, label, defaultValue = '', required = true, 
     isMoney ? fromMinor(defaultValue, fieldCurrency) : String(defaultValue))
   const stored = isDate ? value.replaceAll('/', '-') : isMoney ? toMinor(value, fieldCurrency) : value
   const displayed = isDate ? digits(value) : value.split('.').map((part, i) => i ? digits(part) : part ? number(part) : '').join('٫')
-  return <Field label={isMoney ? label + ' (' + currencies[fieldCurrency] + ')' : label}>
+  return <Field label={label} addon={isMoney ? currencies[fieldCurrency] : undefined}>
     <input ref={input} dir="ltr" inputMode={isDate ? 'text' : 'decimal'} autoComplete="off"
       placeholder={isDate ? '۱۴۰۵/۰۱/۰۱' : undefined} value={displayed} required={required}
       pattern={isDate ? '[۰-۹]{4}/[۰-۹]{2}/[۰-۹]{2}' : isMoney ?

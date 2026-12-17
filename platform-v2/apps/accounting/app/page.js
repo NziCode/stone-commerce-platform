@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Field, Modal, Table, Toast } from '../../../packages/ui/controls'
+import { Field, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
 import Image from 'next/image'
 import { Button, Icon, PageHeader, State } from '../../../packages/ui/accounting'
 import Dashboard from './dashboard'
@@ -135,7 +135,7 @@ function Parties({ permissions }) {
     } catch (cause) { setArchive(null); setError(cause.message) }
     finally { setBusy(false) }
   }
-  return <section className="panel" aria-labelledby="parties-title">
+  return <section className="card card-body tabler-module" aria-labelledby="parties-title">
     <div className="row split"><h2 id="parties-title">طرف‌حساب‌ها</h2>{permissions.includes('parties.create') && <button className="action" onClick={() => setEditor({})}>طرف‌حساب جدید</button>}</div>
     <form key={filterVersion} className="filter compact" onSubmit={search}>
       <Field label="نام یا کد"><input name="q" maxLength={191} /></Field>
@@ -147,7 +147,7 @@ function Parties({ permissions }) {
     <Toast message={message}/><Toast message={error} error/>
     <Table headings={['کد', 'نام', 'نوع', 'وضعیت', 'عملیات']}>{items.map(party => <tr key={party.id}>
       <td><bdi>{party.partyCode}</bdi></td><td>{party.nameFa}</td><td>{party.roles.map(role => roleLabels[role]).join('، ')}</td><td>{party.active ? 'فعال' : 'غیرفعال'}</td>
-      <td><div className="row">{permissions.includes('parties.edit') && <button className="action secondary" onClick={() => open(party.id)}>ویرایش</button>}{permissions.includes('parties.delete') && <button className="action secondary" onClick={() => open(party.id, true)}>بایگانی</button>}</div></td>
+      <td><RowActions>{permissions.includes('parties.edit') && <button className="dropdown-item" onClick={() => open(party.id)}>ویرایش</button>}{permissions.includes('parties.delete') && <button className="dropdown-item" onClick={() => open(party.id, true)}>بایگانی</button>}</RowActions></td>
     </tr>)}</Table>
     {!items.length && <p className="muted">{busy ? 'در حال دریافت…' : 'طرف‌حسابی یافت نشد.'}</p>}
     {next && <button className="action secondary" disabled={busy} onClick={() => { const params = new URLSearchParams(filter); params.set('cursor', next); load(params.toString(), true) }}>صفحه بعد</button>}
@@ -240,7 +240,7 @@ export default function Accounting() {
           {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
           {Component && <>
             {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
-            <div className={active === 'sales' ? undefined : 'legacy-accounting workspace'} id={['reports','statements'].includes(active) ? undefined : active}>
+            <div className={active === 'sales' ? undefined : 'tabler-module'} id={['reports','statements'].includes(active) ? undefined : active}>
               <Component key={current} permissions={user.permissions} statements={active === 'statements'}
                 admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'}/>
             </div>

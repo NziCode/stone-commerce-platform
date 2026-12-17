@@ -5,7 +5,7 @@ import { date as displayDate, moneyWithUnit } from '../../../packages/ui/values'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Accounts, ReferenceField, ReferencePicker, account, party, source } from './reference-picker'
 import { Badge, Button, Card,  digits, NumericField, number, PageHeader, Pagination, State } from '../../../packages/ui/accounting'
-import { Field, Toast } from '../../../packages/ui/controls'
+import { Field, RowActions, SelectGroup, Toast } from '../../../packages/ui/controls'
 import { panelUrl, request } from '../lib/api'
 
 const root = '/sales-invoices'
@@ -35,6 +35,7 @@ export default function Sales({ permissions, initialForm = false }) {
   const [preview,setPreview] = useState(null)
   const formRef = useRef(null)
   const [rows,setRows] = useState(null)
+  const [statusFilter,setStatusFilter] = useState('')
   const [stoneCode,setStoneCode] = useState('')
   const [sale,setSale] = useState(null)
   const [lineCount,setLineCount] = useState(1)
@@ -131,10 +132,14 @@ export default function Sales({ permissions, initialForm = false }) {
     }
   },[estimate,mode])
 
-  const listed = rows ? [...rows.data].sort((a,b) => {
+  const listed = rows ? rows.data.filter(row => !statusFilter || row.status === statusFilter).sort((a,b) => {
     const order = String(a.jalali_date).localeCompare(String(b.jalali_date))
     return descending ? -order : order
   }) : []
+  const pageTotals = new Map()
+  for (const row of listed) {
+    if (row.net_minor != null) pageTotals.set(row.currency_code,(pageTotals.get(row.currency_code) ?? 0n) + BigInt(row.net_minor))
+  }
   return <section dir="rtl">
     <PageHeader title="فروش سنگ" description="پیش‌فاکتورها، فاکتورها و دریافت‌های فروش">
       {write && mode !== 'new' && <Button variant="primary" icon="plus" onClick={() => {setMode('new');setPreview(null)}}>سند فروش جدید</Button>}
@@ -144,31 +149,34 @@ export default function Sales({ permissions, initialForm = false }) {
     {mode === 'list' && <Card>
       <form className="d-flex flex-wrap gap-2 align-items-end mb-3" onSubmit={event => {event.preventDefault();run(() => list())}}>
         <Field label="کد سنگ"><input placeholder="جست‌وجو با کد سنگ" value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
+        <Field label="وضعیت در این صفحه"><select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="">همه</option>
+          <option value="proforma">پیش‌فاکتور</option><option value="posted">ثبت‌شده</option><option value="reversed">معکوس‌شده</option></select></Field>
         <Button type="submit" icon="search" disabled={busy}>نمایش فروش‌ها</Button>
-        <Button type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => list(1,''))}}>پاک‌کردن فیلتر</Button>
+        <Button type="button" disabled={busy} onClick={() => {setStoneCode('');setStatusFilter('');run(() => list(1,''))}}>پاک‌کردن فیلتر</Button>
         <ReferencePicker name="sale_lookup" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => id && run(() => open(id))}/>
       </form>
       {busy && !rows ? <State kind="loading">در حال دریافت فروش‌ها…</State> : listed.length ? <>
         <div className="table-responsive"><table className="table table-vcenter card-table table-hover"><thead><tr><th>شمارهٔ سند</th><th>خریدار</th><th aria-sort={descending?'descending':'ascending'}><button onClick={() => setDescending(!descending)}>تاریخ {descending?'↓':'↑'}</button></th><th>وضعیت</th><th>خالص سند</th><th>جزئیات</th></tr></thead>
           <tbody>{listed.map(row => <tr key={row.id}><td>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</td><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt">{row.buyer_name?.[0] ?? '—'}</span>{row.buyer_name ?? '—'}</div></td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
-            <td>{displayMoney(row.net_minor,row.currency_code)}</td><td><Button disabled={busy} onClick={() => run(() => open(row.id))}>بازکردن سند</Button></td></tr>)}</tbody>
+            <td>{displayMoney(row.net_minor,row.currency_code)}</td><td><div className="d-flex gap-2"><Button disabled={busy} onClick={() => run(() => open(row.id))}>بازکردن سند</Button><RowActions><a className="dropdown-item" href={panelUrl('/sale-print/?id=' + row.id)} target="_blank" rel="noopener">نمای چاپ</a></RowActions></div></td></tr>)}</tbody>
+          <tfoot>{[...pageTotals].map(([currency,value]) => <tr key={currency}><th colSpan={4}>جمع ردیف‌های نمایش‌داده‌شده</th><td>{displayMoney(value,currency)}</td><td/></tr>)}</tfoot>
         </table></div>
-        <Pagination current={rows.current_page} last={rows.last_page} busy={busy} onPage={page => run(() => list(page))}/>
       </> : <State>{rows ? 'سندی برای این جست‌وجو وجود ندارد.' : 'برای دیدن فهرست، «نمایش فروش‌ها» را بزنید.'}</State>}
+      {rows && <Pagination current={rows.current_page} last={rows.last_page} busy={busy} onPage={page => run(() => list(page))}/>}
     </Card>}
     {write && mode === 'new' && <form ref={formRef} className="row g-3 align-items-start" onSubmit={create}>
       <div className="col-12 col-xl-9">
-        <fieldset className="card card-body mb-3" disabled={busy}><legend>مشخصات سند</legend><div className="b15-field-grid">
-          <Field label="نوع سند"><select name="kind"><option value="proforma">پیش‌فاکتور</option><option value="invoice">فاکتور</option></select></Field>
+        <fieldset className="card card-body mb-3" disabled={busy}><legend className="fs-4 fw-semibold mb-3">مشخصات سند</legend><div className="b15-field-grid">
+          <SelectGroup label="نوع سند" name="kind" options={[['proforma','پیش‌فاکتور'],['invoice','فاکتور']]}/>
           {fields(['buyer_id','date'])}
           <Field label="ارز"><select name="currency_code"><option value="USD">دلار</option><option value="IRR">ریال</option><option value="EUR">یورو</option></select></Field>
-          <Field label="نوع نرخ"><select name="rate_type"><option value="fixed">ثابت</option><option value="floating">شناور</option></select></Field>
+          <SelectGroup label="نوع نرخ" name="rate_type" options={[['fixed','ثابت'],['floating','شناور']]}/>
           {fields(['rial_rate'])}
         </div></fieldset>
         <fieldset className="border-0 p-0 mb-3" disabled={busy}>
           <Accounts>{fields(['receivable_account_id','revenue_account_id','cost_account_id','inventory_account_id'])}</Accounts>
         </fieldset>
-        <fieldset className="card card-body mb-3" disabled={busy}><legend>سنگ‌ها و تخفیف</legend>
+        <fieldset className="card card-body mb-3" disabled={busy}><legend className="fs-4 fw-semibold mb-3">سنگ‌ها و تخفیف</legend>
           {Array.from({length:lineCount},(_,i) => <div className="bg-surface-secondary border rounded p-3 mb-3" key={i}><h3>سنگ {digits(i+1)}</h3>
             <div className="b15-field-grid">{fields(['product_id','price_per_ton_minor','discount_minor'], null, i+'.')}</div></div>)}
           <div className="d-flex flex-wrap gap-2 mb-3"><Button type="button" icon="plus" disabled={lineCount >= 50} onClick={() => {setLineCount(lineCount+1);setPreview(null)}}>افزودن سنگ</Button>
@@ -184,14 +192,14 @@ export default function Sales({ permissions, initialForm = false }) {
     {sale && mode === 'list' && <article className="card card-body mt-3 sales-document">
       <h3>{sale.status === 'proforma' ? 'پیش‌فاکتور' : 'فاکتور'} {digits(sale.invoice_number ?? sale.proforma_number)} <Badge status={sale.status}/></h3>
       <p>{sale.buyer?.name_fa} · <bdi>{displayDate(sale.jalali_date)}</bdi></p>
-      <div className="table-region" tabIndex={0}><table><thead><tr><th>سنگ</th><th>کد سنگ</th><th>وزن باسکول (گرم)</th><th>خالص</th><th>سود (ریال)</th></tr></thead>
+      <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr><th>سنگ</th><th>کد سنگ</th><th>وزن باسکول (گرم)</th><th>خالص</th><th>سود (ریال)</th></tr></thead>
         <tbody>{sale.lines.map(line => <tr key={line.id}><td>{line.name_fa}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td>
           <td>{number(line.weight_grams)}</td><td>{displayMoney(line.net_minor,sale.currency_code)}</td><td>{number(line.profit_irr)}</td></tr>)}</tbody></table></div>
       <p>خالص {displayMoney(sale.net_minor,sale.currency_code)} · مانده {displayMoney(sale.outstanding_minor,sale.currency_code)}</p>
       <a href={panelUrl('/sale-print/?id=' + sale.id)} target="_blank" rel="noopener">نمای چاپ</a>
       {write && sale.status === 'proforma' && <button disabled={busy} onClick={() => save('/' + sale.id + '/post',{})}>تبدیل به فاکتور</button>}
       {write && sale.status === 'posted' && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/allocations',formData(e))}}>
-        <label>منبع<select name="kind"><option value="fund">وجه نقد یا بانکی</option><option value="cheque">چک دریافتی</option></select></label>
+        <label className="field"><span className="form-label">منبع</span><select className="form-select" name="kind"><option value="fund">وجه نقد یا بانکی</option><option value="cheque">چک دریافتی</option></select></label>
         {fields(['source_id','amount_minor'],source('sale-source',sale.id),'',sale.currency_code)}<button disabled={busy}>تخصیص دریافت</button>
       </form>}
       {write && sale.status === 'posted' && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/advances',formData(e))}}>

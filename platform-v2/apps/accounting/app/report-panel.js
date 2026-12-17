@@ -33,7 +33,7 @@ const snapshots = ['liquidity','payables','receivables','inventory']
 function DataTable({ rows, fields }) {
   if (!rows.length) return <p>برای فیلتر انتخاب‌شده رکوردی وجود ندارد.</p>
   const columns = fields || Object.keys(rows[0]).filter(key => key in labels)
-  return <div className="table-region" tabIndex={0}><table>
+  return <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover">
     <thead><tr>{columns.map(key => <th scope="col" key={key}>{labels[key]}</th>)}</tr></thead>
     <tbody>{rows.map((row,index) => <tr key={row.id ?? index}>{columns.map(key => {
       const value = row[key]
@@ -44,9 +44,9 @@ function DataTable({ rows, fields }) {
 
 function Pages({ page, busy, onPage }) {
   if (!page || page.last_page <= 1) return null
-  return <div className="row"><button disabled={busy || page.current_page <= 1} onClick={() => onPage(page.current_page - 1)}>صفحهٔ قبل</button>
+  return <div className="row"><button className="btn btn-outline-secondary" disabled={busy || page.current_page <= 1} onClick={() => onPage(page.current_page - 1)}>صفحهٔ قبل</button>
     <span>صفحهٔ {page.current_page} از {page.last_page}</span>
-    <button disabled={busy || page.current_page >= page.last_page} onClick={() => onPage(page.current_page + 1)}>صفحهٔ بعد</button></div>
+    <button className="btn btn-outline-secondary" disabled={busy || page.current_page >= page.last_page} onClick={() => onPage(page.current_page + 1)}>صفحهٔ بعد</button></div>
 }
 
 export default function ReportPanel({ statements = false }) {
@@ -81,24 +81,24 @@ export default function ReportPanel({ statements = false }) {
       setApplied(target)
     })
   }
-  return <section className="panel" dir="rtl" id={statements ? 'statements' : 'reports'}>
+  return <section className="card card-body" dir="rtl" id={statements ? 'statements' : 'reports'}>
     <h2>{statements ? 'صورتحساب طرف‌ها' : 'گزارش‌های مالی'}</h2>
-    <label>نوع نما<select value={mode} disabled={busy} onChange={event => {
+    <label className="field"><span className="form-label">نوع نما</span><select className="form-select" value={mode} disabled={busy} onChange={event => {
       setMode(event.target.value); setResult(null); setApplied(null); setError('')
     }}>{Object.entries(statements ? {statement:'صورتحساب طرف',debit:'بدهکاران',credit:'بستانکاران'} : reports)
       .map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-    <form onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy}>
+    <form className="module-form" onSubmit={submit} key={mode + filterVersion}><fieldset className="module-section" disabled={busy}>
       {isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}} required/>}
       {(isStatement || (!statements && !snapshots.includes(mode))) &&
         <NumericField name="from" kind="date" label="از تاریخ شمسی" required={false}/>}
       <NumericField name="to" kind="date" required={false} label={snapshots.includes(mode) || (statements && !isStatement) ? 'تاریخ مبنا (شمسی)' : 'تا تاریخ شمسی'}/>
-      {(statements || !rialViews.includes(mode)) && <label>ارز<select name="currency"><option value="">همه</option>
+      {(statements || !rialViews.includes(mode)) && <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency"><option value="">همه</option>
         <option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>}
       {['liquidity','payables','receivables','cash-flow'].includes(mode) && <ReferencePicker name="account_id" label="سرفصل" lookup={{kind:"report-account",params:{type:mode==="payables"?"liability":mode==="receivables"?"asset":undefined}}}/>}
       {['profit-stone','inventory','weight-differences'].includes(mode) && <ReferencePicker name="product_id" label="سنگ" lookup={{kind:"report-stone"}}/>}
-      {mode === 'upcoming-cheques' && <label>جهت<select name="direction"><option value="">همه</option>
+      {mode === 'upcoming-cheques' && <label className="field"><span className="form-label">جهت</span><select className="form-select" name="direction"><option value="">همه</option>
         <option value="received">دریافتی</option><option value="issued">صادره</option></select></label>}
-      <button>نمایش</button><button type="button" onClick={()=>{setFilterVersion(filterVersion+1);setResult(null);setApplied(null);setError('')}}>پاک‌کردن فیلتر</button>
+      <button className="btn btn-primary">نمایش</button><button className="btn btn-outline-secondary" type="button" onClick={()=>{setFilterVersion(filterVersion+1);setResult(null);setApplied(null);setError('')}}>پاک‌کردن فیلتر</button>
     </fieldset></form>
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">در حال دریافت…</p>}
@@ -110,7 +110,7 @@ export default function ReportPanel({ statements = false }) {
         setResult((await request(applied + '&page=' + page)).data))}/>
       {statements && <div className="row">
         <a href={apiUrl(applied + '&format=print')} target="_blank" rel="noopener">چاپ / ذخیره به‌صورت PDF</a>
-        <button disabled={busy} onClick={() => run(() => download(applied + '&format=excel'))}>دریافت اکسل</button>
+        <button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(() => download(applied + '&format=excel'))}>دریافت اکسل</button>
       </div>}
     </>}
   </section>
