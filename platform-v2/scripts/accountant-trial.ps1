@@ -1,4 +1,4 @@
-﻿param([switch]$Reset, [switch]$NoBrowser, [switch]$Presentation)
+param([switch]$Reset, [switch]$NoBrowser, [switch]$Presentation)
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
@@ -81,8 +81,11 @@ try {
         $env:NEXT_TELEMETRY_DISABLED = $oldTelemetry
         $env:ACCOUNTANT_TRIAL_BUILD = $oldTrialBuild
     }
-    $seedOption = if ($Presentation) { @("--presentation") } else { @() }
-    & $php scripts/accountant-trial.php start @seedOption
+    if ($Presentation) {
+        & $php scripts/accountant-trial.php start --presentation
+    } else {
+        & $php scripts/accountant-trial.php start
+    }
     if ($LASTEXITCODE) { throw 'Trial database preparation failed.' }
     $router = Join-Path $PSScriptRoot 'accountant-trial.php'
     $browserJob = $null

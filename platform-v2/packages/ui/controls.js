@@ -1,9 +1,13 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useRef } from 'react'
 
 export function Field({ label, children }) {
-  return <label className="field">{label}{children}</label>
+  return <label className="field"><span className="form-label">{label}</span>{Children.map(children, child => {
+    if (!isValidElement(child) || child.props.type === 'hidden') return child
+    const style = child.type === 'select' ? 'form-select' : 'form-control'
+    return cloneElement(child, {className:[style,child.props.className].filter(Boolean).join(' ')})
+  })}</label>
 }
 
 export function Table({ headings, children, totals }) {
@@ -15,7 +19,7 @@ export function Table({ headings, children, totals }) {
 }
 
 export function Toast({ message, error = false }) {
-  return message ? <p className={error ? 'toast danger' : 'toast'} role={error ? 'alert' : 'status'}>{message}</p> : null
+  return message ? <p className={error ? 'alert alert-danger' : 'alert alert-success'} role={error ? 'alert' : 'status'}>{message}</p> : null
 }
 
 export function Modal({ title, children, onClose, drawer = false }) {

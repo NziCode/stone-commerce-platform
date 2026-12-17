@@ -121,13 +121,13 @@ export function SearchPicker({ name, label, lookup, load, required = false, defa
       first?.focus()
     }
   }}>
-    <span className="picker-label">{label}</span>
+    <span className="form-label picker-label">{label}</span>
     <input ref={hidden} type="hidden" name={name} value={choice?.id ?? ''} data-currency={choice?.currency}/>
-    <button type="button" ref={trigger} aria-expanded={open} aria-label={label + (required ? '، الزامی' : '') + (choice?.label ? '، ' + choice.label : '')}
+    <button className="btn btn-outline-secondary w-100 justify-content-start text-wrap" type="button" ref={trigger} aria-expanded={open} aria-label={label + (required ? '، الزامی' : '') + (choice?.label ? '، ' + choice.label : '')}
       onClick={() => { if (!open) setResult(null); setOpen(!open) }}>{choice?.label || (choice ? 'انتخاب قبلی' : 'انتخاب')}</button>
     {choice && !required && <button type="button" onClick={() => finish(null)}>پاک کردن انتخاب</button>}
     {open && <div>
-      <label>جست‌وجو در {label}<input ref={search} type="search" maxLength={100} value={query} onChange={event => {setQuery(event.target.value); setPage(1)}}/></label>
+      <label>جست‌وجو در {label}<input className="form-control" ref={search} type="search" maxLength={100} value={query} onChange={event => {setQuery(event.target.value); setPage(1)}}/></label>
       {!current && <p role="status">در حال جست‌وجو…</p>}
       {current?.error && <p role="alert">فهرست دریافت نشد. <button type="button" onClick={() => setRetry(retry + 1)}>تلاش دوباره</button></p>}
       {current?.data && <>

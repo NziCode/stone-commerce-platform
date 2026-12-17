@@ -15,6 +15,7 @@ function seedTrialPresentation(): void
     $ledger = app(Ledger::class);
     $ledger->write(function () use ($ledger): void {
         if (DB::table('ac_journals')->where('memo', 'افتتاحیهٔ نمایش B14')->exists()) {
+            seedTrialCashFlow($ledger);
             return;
         }
         if (DB::table('ac_journals')->exists() || DB::table('ac_purchase_invoices')->exists()
@@ -58,5 +59,24 @@ function seedTrialPresentation(): void
                 'clearing_account_id'=>11,'deposit_account_id'=>12,
             ]);
         }
+        seedTrialCashFlow($ledger);
     });
+}
+
+function seedTrialCashFlow(Ledger $ledger): void
+{
+    $marker = 'گردش ساختگی نمایش B15';
+    if (DB::table('ac_journals')->where('memo', $marker)->exists()) {
+        return;
+    }
+    $actor = (int) User::where('email', 'accountant@trial.example.test')->value('id');
+    foreach ([7 => 18000000, 8 => 34000000, 9 => 26000000] as $month => $amount) {
+        $prefix = sprintf('1405-%02d-', $month);
+        $ledger->post($actor, JalaliDate::toGregorian($prefix.'10'), [
+            Ledger::line(9, 'IRR', $amount, true), Ledger::line(18, 'IRR', $amount, false),
+        ], [], 'journal', memo: $marker);
+        $ledger->post($actor, JalaliDate::toGregorian($prefix.'11'), [
+            Ledger::line(18, 'IRR', $amount, true), Ledger::line(9, 'IRR', $amount, false),
+        ], [], 'journal', memo: $marker);
+    }
 }

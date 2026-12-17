@@ -142,46 +142,46 @@ export default function Sales({ permissions, initialForm = false }) {
     </PageHeader>
     <Toast message={message} error={error}/>
     {mode === 'list' && <Card>
-      <form className="sales-filter" onSubmit={event => {event.preventDefault();run(() => list())}}>
+      <form className="d-flex flex-wrap gap-2 align-items-end mb-3" onSubmit={event => {event.preventDefault();run(() => list())}}>
         <Field label="کد سنگ"><input placeholder="جست‌وجو با کد سنگ" value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
         <Button type="submit" icon="search" disabled={busy}>نمایش فروش‌ها</Button>
         <Button type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => list(1,''))}}>پاک‌کردن فیلتر</Button>
         <ReferencePicker name="sale_lookup" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => id && run(() => open(id))}/>
       </form>
       {busy && !rows ? <State kind="loading">در حال دریافت فروش‌ها…</State> : listed.length ? <>
-        <div className="scroll"><table><thead><tr><th>شمارهٔ سند</th><th>خریدار</th><th aria-sort={descending?'descending':'ascending'}><button onClick={() => setDescending(!descending)}>تاریخ {descending?'↓':'↑'}</button></th><th>وضعیت</th><th>خالص سند</th><th>جزئیات</th></tr></thead>
-          <tbody>{listed.map(row => <tr key={row.id}><td>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</td><td>{row.buyer_name ?? '—'}</td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
+        <div className="table-responsive"><table className="table table-vcenter card-table table-hover"><thead><tr><th>شمارهٔ سند</th><th>خریدار</th><th aria-sort={descending?'descending':'ascending'}><button onClick={() => setDescending(!descending)}>تاریخ {descending?'↓':'↑'}</button></th><th>وضعیت</th><th>خالص سند</th><th>جزئیات</th></tr></thead>
+          <tbody>{listed.map(row => <tr key={row.id}><td>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</td><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt">{row.buyer_name?.[0] ?? '—'}</span>{row.buyer_name ?? '—'}</div></td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
             <td>{displayMoney(row.net_minor,row.currency_code)}</td><td><Button disabled={busy} onClick={() => run(() => open(row.id))}>بازکردن سند</Button></td></tr>)}</tbody>
         </table></div>
         <Pagination current={rows.current_page} last={rows.last_page} busy={busy} onPage={page => run(() => list(page))}/>
       </> : <State>{rows ? 'سندی برای این جست‌وجو وجود ندارد.' : 'برای دیدن فهرست، «نمایش فروش‌ها» را بزنید.'}</State>}
     </Card>}
-    {write && mode === 'new' && <form ref={formRef} className="sales-grid" onSubmit={create}>
-      <div>
-        <fieldset className="sales-block" disabled={busy}><legend>مشخصات سند</legend><div className="sales-field-grid">
+    {write && mode === 'new' && <form ref={formRef} className="row g-3 align-items-start" onSubmit={create}>
+      <div className="col-12 col-xl-9">
+        <fieldset className="card card-body mb-3" disabled={busy}><legend>مشخصات سند</legend><div className="b15-field-grid">
           <Field label="نوع سند"><select name="kind"><option value="proforma">پیش‌فاکتور</option><option value="invoice">فاکتور</option></select></Field>
           {fields(['buyer_id','date'])}
           <Field label="ارز"><select name="currency_code"><option value="USD">دلار</option><option value="IRR">ریال</option><option value="EUR">یورو</option></select></Field>
           <Field label="نوع نرخ"><select name="rate_type"><option value="fixed">ثابت</option><option value="floating">شناور</option></select></Field>
           {fields(['rial_rate'])}
         </div></fieldset>
-        <fieldset className="account-block" disabled={busy}>
+        <fieldset className="border-0 p-0 mb-3" disabled={busy}>
           <Accounts>{fields(['receivable_account_id','revenue_account_id','cost_account_id','inventory_account_id'])}</Accounts>
         </fieldset>
-        <fieldset className="sales-block" disabled={busy}><legend>سنگ‌ها و تخفیف</legend>
-          {Array.from({length:lineCount},(_,i) => <div className="sales-line" key={i}><h3>سنگ {digits(i+1)}</h3>
-            <div className="sales-field-grid">{fields(['product_id','price_per_ton_minor','discount_minor'], null, i+'.')}</div></div>)}
-          <div className="row"><Button type="button" icon="plus" disabled={lineCount >= 50} onClick={() => {setLineCount(lineCount+1);setPreview(null)}}>افزودن سنگ</Button>
+        <fieldset className="card card-body mb-3" disabled={busy}><legend>سنگ‌ها و تخفیف</legend>
+          {Array.from({length:lineCount},(_,i) => <div className="bg-surface-secondary border rounded p-3 mb-3" key={i}><h3>سنگ {digits(i+1)}</h3>
+            <div className="b15-field-grid">{fields(['product_id','price_per_ton_minor','discount_minor'], null, i+'.')}</div></div>)}
+          <div className="d-flex flex-wrap gap-2 mb-3"><Button type="button" icon="plus" disabled={lineCount >= 50} onClick={() => {setLineCount(lineCount+1);setPreview(null)}}>افزودن سنگ</Button>
             <Button type="button" disabled={lineCount <= 1} onClick={() => {setLineCount(lineCount-1);setPreview(null)}}>حذف آخرین ردیف</Button></div>
           <NumericField name="discount_minor" defaultValue="0" label="تخفیف کل سند"/>
         </fieldset>
       </div>
-      <Card className="sales-total"><h2>جمع سند</h2><p>{digits(lineCount)} ردیف سنگ</p>
+      <div className="col-12 col-xl-3"><Card className="sales-total"><h2>جمع سند</h2><p>{digits(lineCount)} ردیف سنگ</p>
         <div aria-live="polite">{preview?.amount ? <strong>{displayMoney(preview.amount,preview.currency)}</strong> : <p>{preview?.message || 'برای برآورد مبلغ خالص، وزن ثبت‌شدهٔ سنگ از موجودی خوانده می‌شود.'}</p>}</div>
         <Button type="submit" variant="primary" disabled={busy}>ثبت سند</Button>
-      </Card>
+      </Card></div>
     </form>}
-    {sale && mode === 'list' && <article className="ui-card sales-document">
+    {sale && mode === 'list' && <article className="card card-body mt-3 sales-document">
       <h3>{sale.status === 'proforma' ? 'پیش‌فاکتور' : 'فاکتور'} {digits(sale.invoice_number ?? sale.proforma_number)} <Badge status={sale.status}/></h3>
       <p>{sale.buyer?.name_fa} · <bdi>{displayDate(sale.jalali_date)}</bdi></p>
       <div className="table-region" tabIndex={0}><table><thead><tr><th>سنگ</th><th>کد سنگ</th><th>وزن باسکول (گرم)</th><th>خالص</th><th>سود (ریال)</th></tr></thead>

@@ -48,7 +48,7 @@ export function Accounts({ children }) {
     form?.addEventListener('invalid', check, true)
     return () => { clearTimeout(timer); form?.removeEventListener('invalid', check, true); form?.removeEventListener('change', checkAccountChange) }
   }, [])
-  return <details className="account-settings" ref={panel}><summary>سرفصل‌های حسابداری</summary>
+  return <details className="account-settings card card-body" ref={panel}><summary>سرفصل‌های حسابداری</summary>
     <div className="entry-grid">{children}</div>
   </details>
 }

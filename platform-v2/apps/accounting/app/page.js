@@ -43,17 +43,14 @@ function Login({ onLogin }) {
       setMessage(error.status === 401 ? 'اطلاعات ورود صحیح نیست.' : error.message)
     } finally { setBusy(false) }
   }
-  return <main className="login-screen"><div className="login-brand">
-    <BrandLogo/><h2>حسابداری سنگ</h2><p>خرید، فروش و امور مالی گروه تجاری در یک پنل.</p>
-  </div><form className="login-form" onSubmit={submit}>
-    <h1>ورود به حسابداری</h1><p>با حساب کاربری خود وارد شوید.</p>
+  return <main className="page page-center tabler-accounting"><div className="container container-tight py-4"><div className="text-center mb-4"><span className="navbar-brand brand-plate"><BrandLogo/></span></div><form className="card card-md login-form" onSubmit={submit}><div className="card-body"><h1 className="h2 text-center mb-4">ورود به حسابداری سنگ</h1>
     <Field label="نوع ورود"><select name="portal"><option value="accountant">حسابدار یا مشاهده‌گر</option>
       {process.env.NEXT_PUBLIC_REMOTE_TRIAL !== '1' && <option value="admin">مدیر</option>}
     </select></Field>
     <Field label="ایمیل"><input name="email" type="email" dir="ltr" autoComplete="username" required /></Field>
     <Field label="گذرواژه"><input name="password" dir="ltr" type="password" autoComplete="current-password" required /></Field>
-    <Toast message={message} error /><button className="action" disabled={busy}>ورود</button>
-  </form></main>
+    <Toast message={message} error /><div className="form-footer"><button className="btn btn-primary w-100" disabled={busy}>ورود</button></div>
+  </div></form></div></main>
 }
 
 function EditParty({ record, onClose, onSaved }) {
@@ -207,31 +204,48 @@ export default function Accounting() {
   const screen = permitted.flatMap(([,links]) => links).find(([id]) => id === requested)
   const active = screen?.[0] ?? (user.role === 'viewer' ? 'statements' : 'home')
   const Component = sections[active]
-  return <main className="workspace">
-    {menu && <button aria-label="بستن منو" className="sidebar-overlay" onClick={() => setMenu(false)}/>}
-    <aside className={'sidebar' + (menu ? ' open' : '')} id="accounting-navigation">
-      <div className="sidebar-brand"><a href="#home" onClick={() => setMenu(false)}><BrandLogo/></a><p>پنل حسابداری</p></div>
-      <nav aria-label="منوی حسابداری">{permitted.filter(([,links]) => links.length).map(([label,links]) =>
-        <div className="side-group" key={label}><h2>{label}</h2>{links.map(([id,title,icon]) =>
-          <a className="side-link" key={id} href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
-            <Icon name={icon}/>{title}
-          </a>)}</div>)}</nav>
+  return <main className="page tabler-accounting">
+    <aside className="navbar navbar-vertical navbar-expand-lg brand-sidebar" data-bs-theme="dark">
+      <div className="container-fluid">
+        <button className="navbar-toggler" type="button" aria-label="بازکردن منو" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}><span className="navbar-toggler-icon"/></button>
+        <a href="#home" className="navbar-brand" onClick={() => setMenu(false)}><BrandLogo/></a>
+        <nav className={'collapse navbar-collapse' + (menu ? ' show' : '')} id="accounting-navigation" aria-label="منوی حسابداری">
+          {permitted.filter(([,links]) => links.length).map(([label,links]) =>
+            <div className="w-100 mb-3" key={label}>
+              <div className="text-secondary small px-3 py-2">{label}</div>
+              <ul className="navbar-nav">{links.map(([id,title,icon]) =>
+                <li className={'nav-item' + (id === active ? ' active' : '')} key={id}>
+                  <a className="nav-link" href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
+                    <span className="nav-link-icon"><Icon name={icon}/></span><span className="nav-link-title">{title}</span>
+                  </a>
+                </li>)}
+              </ul>
+            </div>)}
+        </nav>
+      </div>
     </aside>
-    <div className="workspace-main">
-      <header className="topbar"><div className="row">
-        <button className="ui-button mobile-toggle" aria-label="بازکردن منو" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}><Icon name="menu"/></button>
-        <span className="topbar-title">حسابداری سنگ</span>
-      </div><div className="row"><span aria-hidden="true" className="user-tag">{userRoles[user.role]?.[0]}</span><span>{userRoles[user.role]}</span><Button icon="exit" onClick={logout}>خروج</Button></div></header>
-      <div className="workspace-content">
-        <Toast message={error} error/>
-        {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
-        {Component && <>
-          {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
-          <div id={['reports','statements'].includes(active) ? undefined : active}>
-            <Component key={current} permissions={user.permissions} statements={active === 'statements'}
-              admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'}/>
+    <div className="page-wrapper">
+      <header className="navbar navbar-expand-md d-print-none">
+        <div className="container-xl">
+          <span className="fw-semibold">پنل حسابداری</span>
+          <div className="d-flex align-items-center gap-2 ms-auto">
+            <span className="avatar avatar-sm bg-primary-lt text-dark">{userRoles[user.role]?.[0]}</span>
+            <span>{userRoles[user.role]}</span><Button icon="exit" onClick={logout}>خروج</Button>
           </div>
-        </>}
+        </div>
+      </header>
+      <div className="page-body">
+        <div className="container-xl">
+          <Toast message={error} error/>
+          {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
+          {Component && <>
+            {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
+            <div className={active === 'sales' ? undefined : 'legacy-accounting workspace'} id={['reports','statements'].includes(active) ? undefined : active}>
+              <Component key={current} permissions={user.permissions} statements={active === 'statements'}
+                admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'}/>
+            </div>
+          </>}
+        </div>
       </div>
     </div>
   </main>
