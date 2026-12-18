@@ -1,4 +1,13 @@
-.stat-value { font-size: clamp(1.05rem,2.1vw,1.65rem); overflow-wrap: anywhere; }
+.tabler-accounting .stat-value, .stat-value { font-size: clamp(.95rem,1.6vw,1.25rem); font-weight: 600; overflow-wrap: anywhere; }
+.tabler-accounting .card-body:has(> .subheader) { padding-block: .625rem; }
+.tabler-accounting .subheader { margin-bottom: .375rem !important; }
+.tabler-accounting .stat-value + .small { font-size: .75rem; }
+.tabler-accounting .card-header:has(.table-tools) .form-label { font-size: 11px; color: var(--tblr-secondary); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.tabler-accounting .card-header:has(.table-tools) { padding-block: .375rem; }
+.tabler-accounting .card-header:has(.table-tools) .form-control,
+.tabler-accounting .card-header:has(.table-tools) .form-select { min-height: 28px; font-size: 13px; padding-block: .125rem; }
+.tabler-accounting .card-header:has(.table-tools) .btn { min-height: 28px; padding-block: .125rem; font-size: 13px; }
+.tabler-accounting .card-header:has(.table-tools) .table-tools { margin-block-start: 0; }
 .reference-picker > div { box-shadow: var(--tblr-shadow-card); }
 .account-settings summary { cursor: pointer; font-weight: 600; }
 .account-settings[open] .entry-grid { margin-top: .75rem; }
