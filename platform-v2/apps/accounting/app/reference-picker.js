@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { NumericField } from '../../../packages/ui/accounting'
-import { Field } from '../../../packages/ui/controls'
+import { Field, FormGrid } from '../../../packages/ui/controls'
 import { SearchPicker } from '../../../packages/ui/search-picker'
 import { request } from '../lib/api'
 
@@ -49,6 +49,6 @@ export function Accounts({ children }) {
     return () => { clearTimeout(timer); form?.removeEventListener('invalid', check, true); form?.removeEventListener('change', checkAccountChange) }
   }, [])
   return <details className="account-settings card card-body" ref={panel}><summary>سرفصل‌های حسابداری</summary>
-    <div className="entry-grid">{children}</div>
+    <div className="pt-3"><FormGrid>{children}</FormGrid></div>
   </details>
 }

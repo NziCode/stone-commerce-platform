@@ -15,3 +15,5 @@
   .print-document { margin: 0; padding: 0; box-shadow: none; }
   .print-document table { min-width: 0; white-space: normal; }
 }
+.tabler-dialog { border: 0; padding: 0; width: min(94vw, 42rem); background: transparent; }
+.tabler-dialog::backdrop { background: #0b214780; }

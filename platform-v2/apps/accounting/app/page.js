@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Field, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
+import { DataCard, EmptyState, Field, FormGrid, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
 import Image from 'next/image'
-import { Button, Icon, PageHeader, State } from '../../../packages/ui/accounting'
+import { Button, Icon, PageHeader, State, StatusBadge } from '../../../packages/ui/accounting'
 import Dashboard from './dashboard'
 import { panelUrl, request } from '../lib/api'
 import Finance from './finance'
@@ -71,14 +71,14 @@ function EditParty({ record, onClose, onSaved }) {
     } finally { setBusy(false) }
   }
   return <Modal title={record ? 'ویرایش طرف‌حساب' : 'طرف‌حساب جدید'} onClose={onClose}>
-    <form className="compact" onSubmit={submit}>
+    <form className="vstack gap-3" onSubmit={submit}><FormGrid>
       {fields.map(([id, label, max]) => <Field label={label} key={id}>{max === 2000
         ? <textarea name={id} maxLength={max} defaultValue={record?.data[id] ?? ''}/>
         : <input name={id} required={id === 'partyCode' || id === 'nameFa'} maxLength={max} dir={id === 'nameFa' ? 'rtl' : 'auto'} defaultValue={record?.data[id] ?? ''}/>}</Field>)}
       <fieldset><legend>نوع طرف‌حساب</legend>{Object.entries(roleLabels).map(([id, text]) => <label key={id}><input type="checkbox" name="roles" value={id} defaultChecked={record?.data.roles.includes(id) || false} />{text}</label>)}</fieldset>
       <label><input type="checkbox" name="active" defaultChecked={record?.data.active ?? true} /> فعال</label>
-      <Toast message={error} error /><div className="compact"><button className="action" disabled={busy}>ذخیره</button></div>
-    </form>
+      <Toast message={error} error /><div className="vstack gap-3"><button className="btn btn-primary" disabled={busy}>ذخیره</button></div>
+    </FormGrid></form>
   </Modal>
 }
 
@@ -135,24 +135,25 @@ function Parties({ permissions }) {
     } catch (cause) { setArchive(null); setError(cause.message) }
     finally { setBusy(false) }
   }
-  return <section className="card card-body tabler-module" aria-labelledby="parties-title">
-    <div className="row split"><h2 id="parties-title">طرف‌حساب‌ها</h2>{permissions.includes('parties.create') && <button className="action" onClick={() => setEditor({})}>طرف‌حساب جدید</button>}</div>
-    <form key={filterVersion} className="filter compact" onSubmit={search}>
-      <Field label="نام یا کد"><input name="q" maxLength={191} /></Field>
+  return <section className="vstack gap-3">
+    <DataCard title="دفتر طرف‌حساب" action={permissions.includes('parties.create') && <Button variant="primary" icon="plus" onClick={() => setEditor({})}>طرف‌حساب جدید</Button>} toolbar={<>
+    <form key={filterVersion} className="d-flex flex-wrap gap-3 align-items-end" onSubmit={search}>
+      <Field label="نام یا کد" search><input name="q" maxLength={191} /></Field>
       <Field label="نوع"><select name="role"><option value="">همه</option>{Object.entries(roleLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></Field>
       <Field label="وضعیت"><select name="active"><option value="">همه</option><option value="1">فعال</option><option value="0">غیرفعال</option></select></Field>
-      <button className="action secondary" disabled={busy}>جست‌وجو</button>
+      <button className="btn btn-outline-secondary" disabled={busy}>جست‌وجو</button>
       <Button type="button" disabled={busy} onClick={() => {const params = new URLSearchParams();setFilterVersion(filterVersion+1);setFilter(params.toString());load(params)}}>پاک‌کردن فیلتر</Button>
-    </form>
+    </form></>}
+    footer={next && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => { const params = new URLSearchParams(filter); params.set('cursor', next); load(params.toString(), true) }}>صفحه بعد</button>}>
     <Toast message={message}/><Toast message={error} error/>
     <Table headings={['کد', 'نام', 'نوع', 'وضعیت', 'عملیات']}>{items.map(party => <tr key={party.id}>
-      <td><bdi>{party.partyCode}</bdi></td><td>{party.nameFa}</td><td>{party.roles.map(role => roleLabels[role]).join('، ')}</td><td>{party.active ? 'فعال' : 'غیرفعال'}</td>
+      <td><bdi>{party.partyCode}</bdi></td><td>{party.nameFa}</td><td>{party.roles.map(role => roleLabels[role]).join('، ')}</td><td><StatusBadge tone={party.active ? 'bg-green-lt' : 'bg-secondary-lt'} label={party.active ? 'فعال' : 'غیرفعال'}/></td>
       <td><RowActions>{permissions.includes('parties.edit') && <button className="dropdown-item" onClick={() => open(party.id)}>ویرایش</button>}{permissions.includes('parties.delete') && <button className="dropdown-item" onClick={() => open(party.id, true)}>بایگانی</button>}</RowActions></td>
     </tr>)}</Table>
-    {!items.length && <p className="muted">{busy ? 'در حال دریافت…' : 'طرف‌حسابی یافت نشد.'}</p>}
-    {next && <button className="action secondary" disabled={busy} onClick={() => { const params = new URLSearchParams(filter); params.set('cursor', next); load(params.toString(), true) }}>صفحه بعد</button>}
+    {!items.length && busy ? <State kind="loading">در حال دریافت…</State> : <EmptyState>طرف‌حسابی یافت نشد.</EmptyState>}
+    </DataCard>
     {editor && <EditParty key={editor.record?.data.id || 'new'} record={editor.record} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setMessage('طرف‌حساب ذخیره شد.'); load(filter) }}/>}
-    {archive && <Modal title="بایگانی طرف‌حساب" onClose={() => setArchive(null)}><p>بایگانی «{archive.data.nameFa}» را تأیید می‌کنید؟</p><button className="action" disabled={busy} onClick={remove}>تأیید بایگانی</button></Modal>}
+    {archive && <Modal title="بایگانی طرف‌حساب" onClose={() => setArchive(null)}><p>بایگانی «{archive.data.nameFa}» را تأیید می‌کنید؟</p><button className="btn btn-danger" disabled={busy} onClick={remove}>تأیید بایگانی</button></Modal>}
   </section>
 }
 
@@ -205,17 +206,17 @@ export default function Accounting() {
   const active = screen?.[0] ?? (user.role === 'viewer' ? 'statements' : 'home')
   const Component = sections[active]
   return <main className="page tabler-accounting">
-    <aside className="navbar navbar-vertical navbar-expand-lg brand-sidebar" data-bs-theme="dark">
+    <aside className="navbar navbar-vertical navbar-expand-lg navbar-dark brand-sidebar" data-bs-theme="dark">
       <div className="container-fluid">
         <button className="navbar-toggler" type="button" aria-label="بازکردن منو" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}><span className="navbar-toggler-icon"/></button>
         <a href="#home" className="navbar-brand" onClick={() => setMenu(false)}><BrandLogo/></a>
         <nav className={'collapse navbar-collapse' + (menu ? ' show' : '')} id="accounting-navigation" aria-label="منوی حسابداری">
           {permitted.filter(([,links]) => links.length).map(([label,links]) =>
             <div className="w-100 mb-3" key={label}>
-              <div className="text-secondary small px-3 py-2">{label}</div>
+              <div className="small text-white-50 px-3 py-2">{label}</div>
               <ul className="navbar-nav">{links.map(([id,title,icon]) =>
                 <li className={'nav-item' + (id === active ? ' active' : '')} key={id}>
-                  <a className="nav-link" href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
+                  <a className={'nav-link' + (id === active ? ' active' : '')} href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
                     <span className="nav-link-icon"><Icon name={icon}/></span><span className="nav-link-title">{title}</span>
                   </a>
                 </li>)}
@@ -227,7 +228,6 @@ export default function Accounting() {
     <div className="page-wrapper">
       <header className="navbar navbar-expand-md d-print-none">
         <div className="container-xl">
-          <span className="fw-semibold">پنل حسابداری</span>
           <div className="d-flex align-items-center gap-2 ms-auto">
             <span className="avatar avatar-sm bg-primary-lt text-dark">{userRoles[user.role]?.[0]}</span>
             <span>{userRoles[user.role]}</span><Button icon="exit" onClick={logout}>خروج</Button>
@@ -240,7 +240,7 @@ export default function Accounting() {
           {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
           {Component && <>
             {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
-            <div className={active === 'sales' ? undefined : 'tabler-module'} id={['reports','statements'].includes(active) ? undefined : active}>
+            <div id={['reports','statements'].includes(active) ? undefined : active}>
               <Component key={current} permissions={user.permissions} statements={active === 'statements'}
                 admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'}/>
             </div>

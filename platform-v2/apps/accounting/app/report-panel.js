@@ -1,9 +1,11 @@
 'use client'
 
+import { DataCard, Field, FormGrid, EmptyState } from '../../../packages/ui/controls'
+
 import { displayCell } from '../../../packages/ui/values'
 
 import { useState } from 'react'
-import { NumericField } from '../../../packages/ui/accounting'
+import { NumericField, Pagination } from '../../../packages/ui/accounting'
 import { ReferencePicker } from './reference-picker'
 import { apiUrl, download, request } from '../lib/api'
 
@@ -31,7 +33,7 @@ const rialViews = ['profit-monthly','profit-yearly','profit-stone','inventory','
 const snapshots = ['liquidity','payables','receivables','inventory']
 
 function DataTable({ rows, fields }) {
-  if (!rows.length) return <p>برای فیلتر انتخاب‌شده رکوردی وجود ندارد.</p>
+  if (!rows.length) return <EmptyState>برای فیلتر انتخاب‌شده رکوردی وجود ندارد.</EmptyState>
   const columns = fields || Object.keys(rows[0]).filter(key => key in labels)
   return <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover">
     <thead><tr>{columns.map(key => <th scope="col" key={key}>{labels[key]}</th>)}</tr></thead>
@@ -40,13 +42,6 @@ function DataTable({ rows, fields }) {
       return <td key={key}><bdi>{Object.hasOwn(words, value) ? words[value] : displayCell(key,value,row)}</bdi></td>
     })}</tr>)}</tbody>
   </table></div>
-}
-
-function Pages({ page, busy, onPage }) {
-  if (!page || page.last_page <= 1) return null
-  return <div className="row"><button className="btn btn-outline-secondary" disabled={busy || page.current_page <= 1} onClick={() => onPage(page.current_page - 1)}>صفحهٔ قبل</button>
-    <span>صفحهٔ {page.current_page} از {page.last_page}</span>
-    <button className="btn btn-outline-secondary" disabled={busy || page.current_page >= page.last_page} onClick={() => onPage(page.current_page + 1)}>صفحهٔ بعد</button></div>
 }
 
 export default function ReportPanel({ statements = false }) {
@@ -81,14 +76,14 @@ export default function ReportPanel({ statements = false }) {
       setApplied(target)
     })
   }
-  return <section className="card card-body" dir="rtl" id={statements ? 'statements' : 'reports'}>
-    <h2>{statements ? 'صورتحساب طرف‌ها' : 'گزارش‌های مالی'}</h2>
-    <label className="field"><span className="form-label">نوع نما</span><select className="form-select" value={mode} disabled={busy} onChange={event => {
+  return <section className="vstack gap-3" dir="rtl" id={statements ? 'statements' : 'reports'}>
+
+    <DataCard title={statements ? 'گردش و ماندهٔ طرف‌حساب' : 'نتیجهٔ گزارش'} toolbar={<>
+    <Field label="نوع نما"><select className="form-select" value={mode} disabled={busy} onChange={event => {
       setMode(event.target.value); setResult(null); setApplied(null); setError('')
     }}>{Object.entries(statements ? {statement:'صورتحساب طرف',debit:'بدهکاران',credit:'بستانکاران'} : reports)
-      .map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-    <form className="module-form" onSubmit={submit} key={mode + filterVersion}><fieldset className="module-section" disabled={busy}>
-      {isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}} required/>}
+      .map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
+    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FormGrid>{isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}} required/>}
       {(isStatement || (!statements && !snapshots.includes(mode))) &&
         <NumericField name="from" kind="date" label="از تاریخ شمسی" required={false}/>}
       <NumericField name="to" kind="date" required={false} label={snapshots.includes(mode) || (statements && !isStatement) ? 'تاریخ مبنا (شمسی)' : 'تا تاریخ شمسی'}/>
@@ -99,19 +94,23 @@ export default function ReportPanel({ statements = false }) {
       {mode === 'upcoming-cheques' && <label className="field"><span className="form-label">جهت</span><select className="form-select" name="direction"><option value="">همه</option>
         <option value="received">دریافتی</option><option value="issued">صادره</option></select></label>}
       <button className="btn btn-primary">نمایش</button><button className="btn btn-outline-secondary" type="button" onClick={()=>{setFilterVersion(filterVersion+1);setResult(null);setApplied(null);setError('')}}>پاک‌کردن فیلتر</button>
-    </fieldset></form>
-    {error && <p role="alert">{error}</p>}
-    {busy && <p role="status">در حال دریافت…</p>}
-    {result && <>
-      {result.party && <h3>{result.party.name_fa}</h3>}
-      {result.totals.length > 0 && <><h3>جمع کل فیلتر</h3><DataTable rows={result.totals}/></>}
-      <h3>ردیف‌ها</h3><DataTable rows={result.page.data} fields={isStatement ? statementKeys : undefined}/>
-      <Pages page={result.page} busy={busy} onPage={page => run(async () =>
+    </FormGrid></fieldset></form>
+    </>} footer={result && <div className="vstack gap-3">
+      <Pagination current={result.page.current_page} last={result.page.last_page} busy={busy} onPage={page => run(async () =>
         setResult((await request(applied + '&page=' + page)).data))}/>
-      {statements && <div className="row">
-        <a href={apiUrl(applied + '&format=print')} target="_blank" rel="noopener">چاپ / ذخیره به‌صورت PDF</a>
+      {statements && <div className="d-flex flex-wrap gap-3">
+        <a className="btn btn-outline-secondary" href={apiUrl(applied + '&format=print')} target="_blank" rel="noopener">چاپ / ذخیره به‌صورت PDF</a>
         <button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(() => download(applied + '&format=excel'))}>دریافت اکسل</button>
       </div>}
+    </div>}>
+    {error && <p role="alert">{error}</p>}
+    {busy && <p role="status">در حال دریافت…</p>}
+    {!result && !busy && !error && <EmptyState>فیلترهای مورد نظر را اعمال کنید.</EmptyState>}
+    {result && <>
+      {result.party && <div className="card-header"><h3 className="card-title">{result.party.name_fa}</h3></div>}
+      {result.totals.length > 0 && <><div className="card-header"><h3 className="card-title">جمع کل فیلتر</h3></div><DataTable rows={result.totals}/></>}
+      <div className="card-header"><h3 className="card-title">ردیف‌ها</h3></div><DataTable rows={result.page.data} fields={isStatement ? statementKeys : undefined}/>
     </>}
+    </DataCard>
   </section>
 }

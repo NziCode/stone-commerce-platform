@@ -1,5 +1,7 @@
 'use client'
 
+import { DataCard, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+
 import { moneyWithUnit, displayCell } from '../../../packages/ui/values'
 
 import { useState } from 'react'
@@ -93,22 +95,22 @@ export default function Finance({ permissions }) {
       setResult(data)
     })
   }
-  return <section className="card card-body" dir="rtl">
-    <h2>دفترکل و بانک</h2>
+  return <section className="vstack gap-3" dir="rtl">
+
     <p role="status">{message}</p>
     {canWrite && <>
-      <button className="btn btn-outline-secondary" disabled={busy} onClick={() => perform(async () => setReference((await request('/finance/reference')).data))}>نمایش مراجع حسابداری</button>
+      <button className="btn btn-outline-secondary align-self-start" disabled={busy} onClick={() => perform(async () => setReference((await request('/finance/reference')).data))}>نمایش مراجع حسابداری</button>
       {reference && <ul>{[...reference.accounts, ...reference.periods, ...reference.funds].map((row, i) => <li key={i}>{row.code || row.jalali_year || row.kind} · {row.name_fa || row.name} · شناسه {row.id}</li>)}</ul>}
       <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(commands).filter(([key]) => key !== 'reverse' || permissions.includes('ledger.reverse')).map(([key,[label]]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <form className="module-form" key={action} onSubmit={submit}>
-        <fieldset className="module-section" disabled={busy}>{commands[action][1].filter(([key]) => !key.endsWith('account_id')).map(definition => field(definition,action))}
+      <form className="m-0" key={action} onSubmit={submit}>
+        <FormSection disabled={busy}>{commands[action][1].filter(([key]) => !key.endsWith('account_id')).map(definition => field(definition,action))}
         {commands[action][1].some(([key]) => key.endsWith('account_id')) && <Accounts>{commands[action][1].filter(([key]) => key.endsWith('account_id')).map(definition => field(definition,action))}</Accounts>}
-        {action === 'journals' && <>{Array.from({ length: lineCount }, (_, i) => <fieldset className="module-section" key={i}><legend className="fs-4 fw-semibold">ردیف {i + 1}</legend>{[party, currency, ['debit_minor','بدهکار'],['credit_minor','بستانکار']].map(([key,...rest]) => field([i + '.' + key,...rest],action))}<Accounts>{field([i + '.' + code[0], code[1]], action)}</Accounts></fieldset>)}
+        {action === 'journals' && <>{Array.from({ length: lineCount }, (_, i) => <FormSection key={i} title={<> ردیف {i + 1}</>}>{[party, currency, ['debit_minor','بدهکار'],['credit_minor','بستانکار']].map(([key,...rest]) => field([i + '.' + key,...rest],action))}<Accounts>{field([i + '.' + code[0], code[1]], action)}</Accounts></FormSection>)}
           <button className="btn btn-outline-secondary" type="button" disabled={lineCount >= 200} onClick={() => setLineCount(lineCount + 1)}>ردیف جدید</button></>}
-        <button className="btn btn-primary">ثبت</button></fieldset>
+        <button className="btn btn-primary">ثبت</button></FormSection>
       </form>
-      <button className="btn btn-outline-secondary" disabled={busy} onClick={() => perform(() => download('/finance/chart/template'))}>دریافت قالب اکسل سرفصل</button>
-      <form className="module-form" onSubmit={e => {
+      <button className="btn btn-outline-secondary align-self-start" disabled={busy} onClick={() => perform(() => download('/finance/chart/template'))}>دریافت قالب اکسل سرفصل</button>
+      <form className="m-0" onSubmit={e => {
         e.preventDefault()
         const body = new FormData(e.currentTarget)
         body.set('dry_run', e.nativeEvent.submitter?.value === 'save' ? '0' : '1')
@@ -116,17 +118,20 @@ export default function Finance({ permissions }) {
           const { data } = await request('/finance/chart/import', { method:'POST', body })
           setMessage('ردیف معتبر: ' + data.valid_rows + ' · خطا: ' + data.errors.map(row => row.row).join('، '))
         })
-      }}><label className="field"><span className="form-label">فایل سرفصل</span><input className="form-control" type="file" name="workbook" accept=".xml" required /></label><button className="btn btn-outline-secondary" disabled={busy}>اعتبارسنجی</button><button className="btn btn-outline-secondary" disabled={busy} value="save">ورود قطعی</button></form>
+      }}><div className="card card-body"><FormGrid><label className="field"><span className="form-label">فایل سرفصل</span><input className="form-control" type="file" name="workbook" accept=".xml" required /></label><button className="btn btn-outline-secondary" disabled={busy}>اعتبارسنجی</button><button className="btn btn-outline-secondary" disabled={busy} value="save">ورود قطعی</button></FormGrid></div></form>
     </>}
-    <form className="module-form" key={reportFormKey} onSubmit={query}>
+    
+    <DataCard title="گزارش گردش" toolbar={<form className="w-100 m-0" key={reportFormKey} onSubmit={query}><FormGrid>
       <label className="field"><span className="form-label">گزارش</span><select className="form-select" value={report} onChange={e => { setReport(e.target.value); setResult(null) }}>{reports.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       {[['from','از تاریخ شمسی'],['to','تا تاریخ شمسی'],party,code,['fund_id','بانک یا صندوق']].map(definition => field(definition,'report'))}
       <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency"><option value="">همه</option>{currency[2].map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
       <button className="btn btn-primary" disabled={busy}>نمایش</button><button className="btn btn-outline-secondary" disabled={busy} value="excel">خروجی اکسل</button>
       <button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setReportFormKey(reportFormKey+1);setResult(null)}}>پاک‌کردن فیلتر</button>
-    </form>
+    </FormGrid></form>}>
     {result && <><p>{report === 'bank' && 'مانده آغاز: ' + moneyWithUnit(result.opening_minor,bankCurrency || result.rows[0]?.currency) + ' · مانده پایان: ' + moneyWithUnit(result.closing_minor,bankCurrency || result.rows[0]?.currency)}</p>
-      {result.rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{Object.keys(result.rows[0]).map(key => <th key={key}>{({id:'شناسه',journal_id:'شناسه سند',account_id:'سرفصل',party_id:'طرف‌حساب',currency:'ارز',debit_minor:'بدهکار',credit_minor:'بستانکار',balance_minor:'مانده',rial_minor:'معادل ریال',usd_minor:'معادل دلار',effective_on:'تاریخ میلادی',jalali_date:'تاریخ شمسی',number:'شماره',missing_usd:'تعداد بدون نرخ دلار'})[key]}</th>)}</tr></thead><tbody>{result.rows.map((row,i) => <tr key={i}>{Object.entries(row).map(([key,value]) => <td key={key}>{displayCell(key,value,row)}</td>)}</tr>)}</tbody></table></div> : <p>گردشی یافت نشد.</p>}</>}
+      {result.rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{Object.keys(result.rows[0]).map(key => <th key={key}>{({id:'شناسه',journal_id:'شناسه سند',account_id:'سرفصل',party_id:'طرف‌حساب',currency:'ارز',debit_minor:'بدهکار',credit_minor:'بستانکار',balance_minor:'مانده',rial_minor:'معادل ریال',usd_minor:'معادل دلار',effective_on:'تاریخ میلادی',jalali_date:'تاریخ شمسی',number:'شماره',missing_usd:'تعداد بدون نرخ دلار'})[key]}</th>)}</tr></thead><tbody>{result.rows.map((row,i) => <tr key={i}>{Object.entries(row).map(([key,value]) => <td key={key}>{displayCell(key,value,row)}</td>)}</tr>)}</tbody></table></div> : <EmptyState>گردشی یافت نشد.</EmptyState>}</>}
+    {!result && <EmptyState>نوع گزارش و فیلترها را انتخاب کنید.</EmptyState>}
+    </DataCard>
   </section>
 }
 

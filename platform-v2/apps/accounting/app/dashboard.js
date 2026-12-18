@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Button, Icon, PageHeader, State } from '../../../packages/ui/accounting'
+import { Badge, Button, Icon, PageHeader, StatCard, State } from '../../../packages/ui/accounting'
 import { currencies, date, digits, money, moneyWithUnit } from '../../../packages/ui/values'
 import Image from 'next/image'
 import { panelUrl, request } from '../lib/api'
@@ -14,12 +14,6 @@ const jalali = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
 })
 const report = (name, query, signal) =>
   request('/reports/' + name + (query ? '?' + query : ''), {signal}).then(result => result.data)
-
-function balanceShare(current, previous) {
-  const magnitude = value => value < 0n ? -value : value
-  const a = magnitude(current)
-  return Number(a * 100n / ((a + magnitude(previous)) || 1n))
-}
 
 function reportingMonths() {
   const days = new Map()
@@ -62,7 +56,7 @@ function CashChart({ flows, currency }) {
     }).catch(() => { if (!cancelled) setFailure(true) })
     return () => { cancelled = true; chart?.destroy() }
   },[flows,currency])
-  return <><div className="chart-host" role="img" aria-label="نمودار ورود و خروج وجه به تفکیک ماه" ref={node}/>
+  return <><div className="overflow-hidden" role="img" aria-label="نمودار ورود و خروج وجه به تفکیک ماه" ref={node}/>
     {failure && <State kind="error">رسم نمودار انجام نشد.</State>}</>
 }
 
@@ -88,7 +82,7 @@ function BalanceDonut({ assets, liabilities, currency }) {
     }).catch(() => {})
     return () => { cancelled = true; chart?.destroy() }
   },[assets,liabilities,total,currency])
-  return total ? <div className="chart-host" role="img" aria-label="نسبت ماندهٔ مثبت مطالبات و بدهی‌ها" ref={node}/> :
+  return total ? <div className="overflow-hidden" role="img" aria-label="نسبت ماندهٔ مثبت مطالبات و بدهی‌ها" ref={node}/> :
     <div className="empty py-4"><div className="empty-title">ماندهٔ مثبت ثبت نشده است</div></div>
 }
 
@@ -180,18 +174,16 @@ export default function Dashboard({ operational }) {
           const count = totals.reduce((sum,row) => sum + BigInt(row.item_count ?? '0'),0n)
           const issued = totals.filter(row => row.direction === 'issued').reduce((sum,row) => sum + BigInt(row.item_count),0n)
           const issuedShare = Number(issued * 100n / (count || 1n))
-          return <div className="col-6 col-lg-3" key={title}><section className="card">
-            <div className="card-body"><div className="d-flex align-items-center gap-2 text-secondary mb-2">
-              <Icon name={icons[index]}/><h2 className="subheader m-0">{title}</h2></div>
-              <div className="d-flex align-items-baseline gap-1 mb-3"><bdi className="h2 stat-value text-break m-0">{index === 3 ? digits(count) : money(value,currency)}</bdi>
-                <span className="small text-secondary">{index === 3 ? 'فقره' : currencies[currency]}</span></div>
-              {index === 3 ? <><span className="badge bg-yellow-lt mb-2">{digits(issued)} صادره از {digits(count)}</span>
-                <div className="progress progress-sm" role="progressbar" aria-label="سهم چک صادره" aria-valuenow={issuedShare}><div className="progress-bar bg-warning" style={{width: issuedShare + '%'}}/></div></> :
-                <><span className={'badge mb-2 ' + (value === previous ? 'bg-secondary-lt' : value > previous ? 'bg-green-lt' : 'bg-red-lt')}>
-                  {value === previous ? 'ثابت' : value > previous ? 'افزایش' : 'کاهش'} از ابتدای ماه</span>
-                <div className="progress progress-sm" aria-label="نسبت اندازهٔ ماندهٔ امروز به مجموع اندازهٔ دو مانده" role="progressbar"
-                  aria-valuenow={balanceShare(value,previous)}><div className="progress-bar bg-primary" style={{width:balanceShare(value,previous) + '%'}}/></div></>}
-            </div></section></div>
+          return <div className="col-6 col-lg-3" key={title}><StatCard title={title} icon={icons[index]}
+            value={index === 3 ? digits(count) : money(value,currency)} unit={index === 3 ? 'فقره' : currencies[currency]}>
+            {index === 3 ? <><span className="badge rounded-pill bg-yellow-lt mb-2">{digits(issued)} صادره از {digits(count)}</span>
+              {count > 0n && <div className="progress progress-sm" role="progressbar" aria-label="سهم چک صادره" aria-valuenow={issuedShare}>
+                <div className="progress-bar bg-warning" style={{width: issuedShare + '%'}}/>
+              </div>}</> :
+              <span className={'badge rounded-pill ' + (value === previous ? 'bg-secondary-lt' : value > previous ? 'bg-green-lt' : 'bg-red-lt')}>
+                {value === previous ? 'ثابت' : value > previous ? 'افزایش' : 'کاهش'} از ابتدای ماه
+              </span>}
+          </StatCard></div>
         })}
       </div>
       <div className="row row-cards mb-3">

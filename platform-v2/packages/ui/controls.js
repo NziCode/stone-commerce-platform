@@ -1,15 +1,28 @@
 'use client'
 
-import { Children, cloneElement, isValidElement, useEffect, useRef } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 
-export function Field({ label, children, addon }) {
+import { IconDotsVertical, IconSearch, IconInbox } from '@tabler/icons-react'
+
+export function Field({ label, children, addon, hint, search = false }) {
+  const hintId = useId()
+  const [invalid,setInvalid] = useState(false)
+  const required = Children.toArray(children).some(child => isValidElement(child) && child.props.required)
   const controls = Children.map(children, child => {
     if (!isValidElement(child) || child.props.type === 'hidden') return child
     const style = child.type === 'select' ? 'form-select' : 'form-control'
-    return cloneElement(child, {className:[style,child.props.className].filter(Boolean).join(' ')})
+    return cloneElement(child, {
+      className:[style,invalid && 'is-invalid',child.props.className].filter(Boolean).join(' '),
+      'aria-describedby': invalid || hint ? hintId : undefined,
+      onInvalid:event => { child.props.onInvalid?.(event); setInvalid(true) },
+      onChange:event => { child.props.onChange?.(event); setInvalid(false) },
+    })
   })
-  return <label className="field"><span className="form-label">{label}</span>
-    {addon ? <span className="input-group">{controls}<span className="input-group-text">{addon}</span></span> : controls}
+  return <label className="field d-block mb-0"><span className={'form-label' + (required ? ' required' : '')}>{label}</span>
+    {addon ? <span className="input-group">{controls}<span className="input-group-text">{addon}</span></span> :
+      search ? <span className="input-icon d-block">{controls}<span className="input-icon-addon"><IconSearch size={18}/></span></span> : controls}
+    {invalid ? <span id={hintId} className="invalid-feedback d-block">مقدار این فیلد را بررسی کنید.</span> :
+      hint && <span id={hintId} className="form-hint">{hint}</span>}
   </label>
 }
 
@@ -24,10 +37,40 @@ export function SelectGroup({ label, name, options }) {
 }
 
 export function RowActions({ children }) {
-  return <details className="row-actions">
-    <summary className="btn btn-sm btn-outline-secondary" aria-label="عملیات ردیف">عملیات</summary>
-    <div className="dropdown-menu show">{children}</div>
+  return <details className="dropdown d-inline-block">
+    <summary className="btn btn-icon btn-ghost-secondary list-unstyled" aria-label="عملیات ردیف"><IconDotsVertical size={18} aria-hidden="true"/></summary>
+    <div className="dropdown-menu show position-static mt-1">{children}</div>
   </details>
+}
+
+export function DataCard({ title, toolbar, action, footer, children }) {
+  return <section className="card">
+    {(title || toolbar || action) && <div className="card-header d-flex flex-wrap align-items-center gap-3">
+      {title && <h2 className="card-title">{title}</h2>}{action && <div className="card-actions ms-auto">{action}</div>}{toolbar}
+    </div>}
+    {children}
+    {footer && <div className="card-footer">{footer}</div>}
+  </section>
+}
+
+export function FormGrid({ children }) {
+  return <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 align-items-start">
+    {Children.map(children, child => child == null || typeof child === 'boolean' ? null :
+      <div className={isValidElement(child) && child.type === FormSection ? 'w-100' :
+        isValidElement(child) && child.type === 'button' ? 'col align-self-end' : 'col'}>{child}</div>)}
+  </div>
+}
+
+export function FormSection({ title, children, disabled }) {
+  return <fieldset disabled={disabled} className="card card-body m-0">
+    {title && <legend className="card-title mb-3">{title}</legend>}
+    <FormGrid>{children}</FormGrid>
+  </fieldset>
+}
+
+export function EmptyState({ children }) {
+  return <div className="empty py-4" role="status"><div className="empty-icon"><IconInbox size={28}/></div>
+    <p className="empty-title">{children}</p></div>
 }
 
 export function Table({ headings, children, totals }) {
