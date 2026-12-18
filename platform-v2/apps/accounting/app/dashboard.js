@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Badge, Button, Icon, PageHeader, StatCard, State } from '../../../packages/ui/accounting'
 import { EmptyState } from '../../../packages/ui/controls'
 import { currencies, date, digits, money, moneyWithUnit } from '../../../packages/ui/values'
-import Image from 'next/image'
-import { panelUrl, request } from '../lib/api'
+import { request } from '../lib/api'
 
 const snapshotNames = ['liquidity','receivables','payables']
 const titles = ['نقدینگی','مطالبات','بدهی‌ها','چک‌های آتی']
@@ -47,7 +46,7 @@ function CashChart({ flows, currency }) {
     import('apexcharts').then(async ({default:ApexCharts}) => {
       if (cancelled) return
       chart = new ApexCharts(host, {
-        chart:{type:'bar',height:260,fontFamily:'Vazirmatn',toolbar:{show:false},animations:{enabled:false}},
+        chart:{type:'bar',height:180,fontFamily:'Vazirmatn',toolbar:{show:false},animations:{enabled:false}},
         colors:['#0b2147','#c9972f'], stroke:{colors:['#0b2147','#4a4438'],width:1}, dataLabels:{enabled:false},
         series:series.map(({name,original}) => ({name,data:original.map(value => Number(BigInt(value) * 10000n / maximum) / 100)})),
         xaxis:{categories:flows.map(month => date(month.label))},
@@ -76,7 +75,7 @@ function BalanceDonut({ assets, liabilities, currency }) {
     import('apexcharts').then(({default:ApexCharts}) => {
       if (cancelled) return
       chart = new ApexCharts(host, {
-        chart:{type:'donut',height:240,fontFamily:'Vazirmatn',animations:{enabled:false}},
+        chart:{type:'donut',height:180,fontFamily:'Vazirmatn',animations:{enabled:false}},
         colors:['#0b2147','#c9972f'], labels:['مطالبات','بدهی‌ها'],
         series:data.map(value => Number(value * 10000n / total)),
         stroke:{colors:['#ffffff'],width:2}, dataLabels:{enabled:false},
@@ -161,15 +160,6 @@ export default function Dashboard({ operational }) {
     </PageHeader>
     {error ? <State kind="error">دریافت گزارش‌ها انجام نشد. <Button onClick={() => {setError(false);setRetry(retry+1)}}>تلاش دوباره</Button></State>
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
-      <section className="card mb-3 overflow-hidden"><div className="d-flex flex-column flex-md-row">
-        <div className="dashboard-brand brand-plate d-flex align-items-center justify-content-center p-4"><Image unoptimized src={panelUrl('/brand/en-white.svg')} alt="گروه تجاری EN" width={200} height={55}/></div>
-        <div className="flex-fill"><div className="card-body">
-          <h2 className="h2 mb-2">به میز کار حسابداری خوش آمدید</h2>
-          <div className="text-secondary mb-3">{date(jalali.format(new Date()))}</div>
-          <div className="row g-3"><div className="col-7"><div className="text-secondary small mb-1">نقدینگی</div><bdi className="h3">{moneyWithUnit(balance(0),currency)}</bdi></div>
-            <div className="col-5"><div className="text-secondary small mb-1">اسناد امروز</div><bdi className="h3">{digits(results.documents.today)}</bdi></div></div>
-        </div></div>
-      </div></section>
       <div className="row row-deck row-cards mb-3">
         {titles.map((title,index) => {
           const totals = results.snapshots[index].totals

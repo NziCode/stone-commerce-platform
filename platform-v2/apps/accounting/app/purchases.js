@@ -1,11 +1,11 @@
 'use client'
 
-import { DataCard, FilterRow, Field, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { DataCard, DocumentGrid, FilterRow, Field, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { Pagination, StatusBadge } from '../../../packages/ui/accounting'
 import { date as displayDate, moneyWithUnit, digits, currencies } from '../../../packages/ui/values'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Accounts, ReferenceField, ReferencePicker, account, party, source } from './reference-picker'
 import { request } from '../lib/api'
 
@@ -34,6 +34,14 @@ export default function Purchases({ permissions }) {
   const [estimate, setEstimate] = useState(null)
   const [stoneCode, setStoneCode] = useState('')
   const [editing, setEditing] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [draftVersion, setDraftVersion] = useState(0)
+  useEffect(() => {
+    if (!dirty) return
+    const warn = event => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload',warn)
+  }, [dirty])
   const [lineCount, setLineCount] = useState(1)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,6 +61,8 @@ export default function Purchases({ permissions }) {
     } finally { setBusy(false) }
   }
   async function open(id) {
+    if (dirty && !window.confirm('تغییرات ذخیره نشده است. سند دیگری باز شود؟')) return
+    setDirty(false)
     setDetail(await request(root + '/' + id))
     setEditing(false)
   }
@@ -75,13 +85,22 @@ export default function Purchases({ permissions }) {
   function draft(event) {
     event.preventDefault()
     const form = read(event.currentTarget)
+    const keepEditing = event.nativeEvent.submitter?.value === 'new'
     const body = Object.fromEntries([...headerKeys, 'currency_code'].map(key => [key, form[key]]))
     body.lines = Array.from({ length: lineCount }, (_, index) =>
       Object.fromEntries(lineKeys.map(key => [key, form[index + '.' + key]])))
     run(async () => {
       const result = await request(root + (detail ? '/' + detail.data.id : ''), { method:detail ? 'PATCH' : 'POST', body, etag:detail?.etag })
-      setDetail(result)
-      setEditing(false)
+      setDirty(false)
+      if (keepEditing) {
+        setDetail(null)
+        setLineCount(1)
+        setEstimate(null)
+        setDraftVersion(version => version + 1)
+      } else {
+        setDetail(result)
+        setEditing(false)
+      }
       setMessage('پیش‌نویس ذخیره شد.')
       await page()
     })
@@ -103,7 +122,7 @@ export default function Purchases({ permissions }) {
   const record = detail?.data
   return <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    <DataCard title="اسناد خرید" action={canWrite && <button className="btn btn-primary" disabled={busy} onClick={() => {setDetail(null);setLineCount(1);setEstimate(null);setEditing(true)}}>پیش‌نویس جدید</button>} toolbar={<>
+    <DataCard title="اسناد خرید" action={canWrite && <button className="btn btn-primary" data-new-document disabled={busy} onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. سند جدید باز شود؟')) {setDirty(false);setDetail(null);setLineCount(1);setEstimate(null);setDraftVersion(version => version + 1);setEditing(true)}}}>پیش‌نویس جدید</button>} toolbar={<>
 <form className="w-100 m-0" onSubmit={event => {event.preventDefault();run(() => page())}}><FilterRow>
         <Field label="کد سنگ" search><input value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
         <button className="btn btn-outline-secondary" disabled={busy}>نمایش خریدها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
@@ -114,20 +133,51 @@ export default function Purchases({ permissions }) {
       <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-link p-0" disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td><StatusBadge status={row.status}/></td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
     </table></div>) : <EmptyState>{list ? 'خریدی یافت نشد.' : 'فیلترهای مورد نظر را اعمال کنید.'}</EmptyState>}
     </DataCard>
-    {editing && <form className="m-0" key={record?.id ?? 'new'} onSubmit={draft} onChange={event => {
+    {editing && <form data-document-form className="m-0" key={record?.id ?? draftVersion} data-unsaved={dirty || undefined} onSubmit={draft} onChange={event => {
+      setDirty(true)
       const form = event.currentTarget
       requestAnimationFrame(() => updateEstimate(form))
     }}><FormSection disabled={busy}>{headerKeys.filter(key => !key.endsWith('_account_id')).map(key => field(key, key === 'date' ? record?.jalali_date : record?.[key]))}
       <Accounts data-full-width>{headerKeys.filter(key => key.endsWith('_account_id')).map(key => field(key, record?.[key]))}</Accounts>
       <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency_code" defaultValue={record?.currency_code || 'IRR'}><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
-      {Array.from({ length: lineCount }, (_, index) => <FormSection key={index} title={<> سنگ {index + 1}</>}>
-        {lineKeys.map(key => field(key, record?.lines[index]?.[key], index + '.', !['name_en','stone_code'].includes(key)))}</FormSection>)}
-      <div data-full-width className="border-top pt-3 d-flex flex-wrap gap-2">      <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount + 1)} disabled={lineCount >= 50}>افزودن سنگ</button>
-      <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount - 1)} disabled={lineCount <= 1}>حذف آخرین ردیف</button>
-</div>
-      <output className="running-total" aria-live="polite">جمع بهای سنگ‌ها {estimate?.lines === lineCount ? moneyWithUnit(estimate.total,estimate.currency) : '—'}</output>
-      <button className="btn btn-primary">ذخیره پیش‌نویس</button>
-    </FormSection></form>}
+    </FormSection>
+      <fieldset className="card mt-2" disabled={busy}>
+        <div className="card-header"><h2 className="card-title">ردیف‌های خرید</h2></div>
+        <DocumentGrid columns={lineKeys.map(key => [fields[key],'col-lg-2'])} onKeyDown={event => {
+          if (event.ctrlKey && event.key === 'Delete' && lineCount > 1) {
+            event.preventDefault()
+            setDirty(true)
+            setLineCount(lineCount - 1)
+          }
+          if (event.key !== 'Enter' || event.ctrlKey || !event.target.matches('input:not([type=hidden])')) return
+          event.preventDefault()
+          const fields = [...event.currentTarget.querySelectorAll('input:not([type=hidden])')]
+          const next = fields[fields.indexOf(event.target) + 1]
+          if (next) next.focus()
+          else if (lineCount < 50) {
+            const form = event.target.form
+            setDirty(true)
+            setLineCount(lineCount + 1)
+            requestAnimationFrame(() => form?.elements.namedItem(lineCount + '.name_fa')?.focus())
+          }
+        }}>
+          {Array.from({ length: lineCount }, (_, index) => <div data-line className="row g-2 align-items-end border-bottom pb-2" key={index}>
+            {lineKeys.map(key => <div className="col-6 col-lg-2" key={key}>{field(key, record?.lines[index]?.[key], index + '.', !['name_en','stone_code'].includes(key))}</div>)}
+          </div>)}
+        </DocumentGrid>
+        <div className="card-footer d-flex flex-wrap gap-2">
+          <button className="btn btn-outline-secondary" type="button" onClick={() => {setDirty(true);setLineCount(lineCount + 1)}} disabled={lineCount >= 50}>افزودن سنگ</button>
+          <button className="btn btn-outline-secondary" type="button" onClick={() => {setDirty(true);setLineCount(lineCount - 1)}} disabled={lineCount <= 1}>حذف آخرین ردیف</button>
+        </div>
+      </fieldset>
+      <div className="card document-actions mt-2"><div className="card-body">
+        <output aria-live="polite">جمع بهای سنگ‌ها {estimate?.lines === lineCount ? moneyWithUnit(estimate.total,estimate.currency) : '—'}</output>
+        <div className="d-flex flex-wrap gap-2">
+          <button data-save className="btn btn-primary" disabled={busy}>ذخیره پیش‌نویس</button>
+          <button data-save-new value="new" className="btn btn-outline-secondary" disabled={busy}>ذخیره و جدید</button>
+        </div>
+      </div></div>
+    </form>}
     {record && !editing && <>
       <h3>خرید {digits(record.id)} · {statusName[record.status]}</h3>
       <p>تأمین‌کننده {record.supplier_name ?? '—'} · {displayDate(record.jalali_date)} · ارز {currencies[record.currency_code]} · مانده {moneyWithUnit(record.outstanding_minor,record.currency_code)}</p>

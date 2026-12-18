@@ -102,12 +102,12 @@ export default function Finance({ permissions }) {
       <button className="btn btn-outline-secondary align-self-start" disabled={busy} onClick={() => perform(async () => setReference((await request('/finance/reference')).data))}>نمایش مراجع حسابداری</button>
       {reference && <ul>{[...reference.accounts, ...reference.periods, ...reference.funds].map((row, i) => <li key={i}>{row.code || row.jalali_year || row.kind} · {row.name_fa || row.name} · شناسه {row.id}</li>)}</ul>}
       <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(commands).filter(([key]) => key !== 'reverse' || permissions.includes('ledger.reverse')).map(([key,[label]]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <form className="m-0" key={action} onSubmit={submit}>
+      <form data-document-form className="m-0" key={action} onSubmit={submit}>
         <FormSection disabled={busy}>{commands[action][1].filter(([key]) => !key.endsWith('account_id')).map(definition => field(definition,action))}
         {commands[action][1].some(([key]) => key.endsWith('account_id')) && <Accounts data-full-width>{commands[action][1].filter(([key]) => key.endsWith('account_id')).map(definition => field(definition,action))}</Accounts>}
         {action === 'journals' && <>{Array.from({ length: lineCount }, (_, i) => <FormSection key={i} title={<> ردیف {i + 1}</>}>{[party, currency, ['debit_minor','بدهکار'],['credit_minor','بستانکار']].map(([key,...rest]) => field([i + '.' + key,...rest],action))}<Accounts data-full-width>{field([i + '.' + code[0], code[1]], action)}</Accounts></FormSection>)}
           <button className="btn btn-outline-secondary" type="button" disabled={lineCount >= 200} onClick={() => setLineCount(lineCount + 1)}>ردیف جدید</button></>}
-        <button className="btn btn-primary">ثبت</button></FormSection>
+        <button data-save className="btn btn-primary">ثبت</button></FormSection>
       </form>
       <button className="btn btn-outline-secondary align-self-start" disabled={busy} onClick={() => perform(() => download('/finance/chart/template'))}>دریافت قالب اکسل سرفصل</button>
       <form className="m-0" onSubmit={e => {

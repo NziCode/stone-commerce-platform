@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { WorkspaceTools } from '../../../packages/ui/workspace-tools'
+import { ReferencePicker as QuickReference } from './reference-picker'
 import { DataCard, FilterRow, EmptyState, Field, FormGrid, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
 import Image from 'next/image'
 import { Button, Icon, PageHeader, State, StatusBadge } from '../../../packages/ui/accounting'
@@ -82,7 +84,7 @@ function EditParty({ record, onClose, onSaved }) {
   </Modal>
 }
 
-function Parties({ permissions }) {
+function Parties({ permissions, initialId }) {
   const [items, setItems] = useState([])
   const [next, setNext] = useState('')
   const [filterVersion,setFilterVersion] = useState(0)
@@ -103,7 +105,17 @@ function Parties({ permissions }) {
   }
   useEffect(() => {
     let current = true
-    request('/parties').then(({ data }) => {
+    const remembered = localStorage.getItem('parties.filters') || ''
+    const lookup = initialId ? request('/parties/' + initialId).then(({data}) =>
+      new URLSearchParams({q:data.partyCode}).toString()) : Promise.resolve(remembered)
+    lookup.then(query => {
+      if (!current) return null
+      setFilter(query)
+      setFilterVersion(version => version + 1)
+      return request('/parties?' + query)
+    }).then(result => {
+      if (!result) return
+      const {data} = result
       if (!current) return
       setItems(data.items); setNext(data.nextCursor || '')
     }).catch(cause => {
@@ -112,14 +124,21 @@ function Parties({ permissions }) {
       if (current) setBusy(false)
     })
     return () => { current = false }
-  }, [])
+  }, [initialId])
   function search(event) {
     event.preventDefault()
     const params = new URLSearchParams()
     for (const [key, value] of new FormData(event.currentTarget)) if (value) params.set(key, value)
     const query = params.toString()
-    setFilter(query); load(query)
+    applyFilter(query)
   }
+  function applyFilter(query) {
+    localStorage.setItem('parties.filters',query)
+    setFilter(query)
+    setFilterVersion(version => version + 1)
+    load(query)
+  }
+  const filters = new URLSearchParams(filter)
   async function open(id, deleting = false) {
     try {
       const record = await request('/parties/' + id)
@@ -136,14 +155,20 @@ function Parties({ permissions }) {
     finally { setBusy(false) }
   }
   return <section className="vstack gap-3">
-    <DataCard title="دفتر طرف‌حساب" action={permissions.includes('parties.create') && <Button variant="primary" icon="plus" onClick={() => setEditor({})}>طرف‌حساب جدید</Button>} toolbar={<>
+    <DataCard title="دفتر طرف‌حساب" action={permissions.includes('parties.create') && <Button variant="primary" icon="plus" data-new-document onClick={() => setEditor({})}>طرف‌حساب جدید</Button>} toolbar={<>
     <form key={filterVersion} className="w-100 m-0" onSubmit={search}><FilterRow>
-      <Field label="نام یا کد" search><input name="q" maxLength={191} /></Field>
-      <Field label="نوع"><select name="role"><option value="">همه</option>{Object.entries(roleLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></Field>
-      <Field label="وضعیت"><select name="active"><option value="">همه</option><option value="1">فعال</option><option value="0">غیرفعال</option></select></Field>
+      <Field label="نام یا کد" search><input name="q" defaultValue={filters.get('q') || ''} maxLength={191} /></Field>
+      <Field label="نوع"><select name="role" defaultValue={filters.get('role') || ''}><option value="">همه</option>{Object.entries(roleLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></Field>
+      <Field label="وضعیت"><select name="active" defaultValue={filters.get('active') || ''}><option value="">همه</option><option value="1">فعال</option><option value="0">غیرفعال</option></select></Field>
       <button className="btn btn-outline-secondary" disabled={busy}>جست‌وجو</button>
-      <Button type="button" disabled={busy} onClick={() => {const params = new URLSearchParams();setFilterVersion(filterVersion+1);setFilter(params.toString());load(params)}}>پاک‌کردن فیلتر</Button>
-    </FilterRow></form></>}
+      <Button type="button" disabled={busy} onClick={() => {applyFilter('')}}>پاک‌کردن فیلتر</Button>
+    </FilterRow><div className="d-flex flex-wrap gap-1">
+      {[...filters].map(([key,value]) => <button key={key} type="button" className="btn btn-sm" onClick={() => {
+        const updated = new URLSearchParams(filter)
+        updated.delete(key)
+        applyFilter(updated.toString())
+      }}>{key === 'role' ? roleLabels[value] : key === 'active' ? (value === '1' ? 'فعال' : 'غیرفعال') : value} ×</button>)}
+    </div></form></>}
     footer={next && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => { const params = new URLSearchParams(filter); params.set('cursor', next); load(params.toString(), true) }}>صفحه بعد</button>}>
     <Toast message={message}/><Toast message={error} error/>
     <Table headings={['کد', 'نام', 'نوع', 'وضعیت', 'عملیات']}>{items.map(party => <tr key={party.id}>
@@ -178,9 +203,15 @@ export default function Accounting() {
   const [error,setError] = useState('')
   const [current,setCurrent] = useState('home')
   const [menu,setMenu] = useState(false)
+  const [rail,setRail] = useState(false)
   useEffect(() => {
     request('/auth/me').then(({data}) => setUser(data)).catch(() => setUser(null))
-    function route() {
+    function route(event) {
+      const previous = event?.oldURL ? new URL(event.oldURL).hash : ''
+      if (previous && document.querySelector('[data-unsaved]') && !window.confirm('تغییرات ذخیره نشده است. صفحه را ترک می‌کنید؟')) {
+        history.replaceState(null,'',previous)
+        return
+      }
       setCurrent(location.hash.slice(1) || 'home')
       setMenu(false)
       window.scrollTo(0,0)
@@ -201,11 +232,11 @@ export default function Accounting() {
   if (user === undefined) return <State kind="loading">در حال بررسی نشست…</State>
   if (!user) return <Login onLogin={setUser}/>
   const permitted = groups.map(([label,links]) => [label,links.filter(([id, , , permission]) => user.permissions.includes(permission) && (id !== 'home' || user.role !== 'viewer'))])
-  const requested = current === 'sales-new' ? 'sales' : current
+  const requested = current === 'sales-new' ? 'sales' : current.split('/')[0]
   const screen = permitted.flatMap(([,links]) => links).find(([id]) => id === requested)
   const active = screen?.[0] ?? (user.role === 'viewer' ? 'statements' : 'home')
   const Component = sections[active]
-  return <main className="page tabler-accounting">
+  return <main className={'page tabler-accounting' + (rail ? ' nav-compact' : '')}>
     <aside className="navbar navbar-vertical navbar-expand-lg navbar-dark brand-sidebar" data-bs-theme="dark">
       <div className="container-fluid">
         <button className="navbar-toggler" type="button" aria-label="بازکردن منو" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}><span className="navbar-toggler-icon"/></button>
@@ -213,10 +244,10 @@ export default function Accounting() {
         <nav className={'collapse navbar-collapse' + (menu ? ' show' : '')} id="accounting-navigation" aria-label="منوی حسابداری">
           {permitted.filter(([,links]) => links.length).map(([label,links]) =>
             <div className="w-100 mb-3" key={label}>
-              <div className="small text-white-50 px-3 py-2">{label}</div>
+              <div className="nav-group-label small text-white-50 px-2 py-1">{label}</div>
               <ul className="navbar-nav">{links.map(([id,title,icon]) =>
                 <li className={'nav-item' + (id === active ? ' active' : '')} key={id}>
-                  <a className={'nav-link' + (id === active ? ' active' : '')} href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
+                  <a title={title} aria-label={title} className={'nav-link' + (id === active ? ' active' : '')} href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
                     <span className="nav-link-icon"><Icon name={icon}/></span><span className="nav-link-title">{title}</span>
                   </a>
                 </li>)}
@@ -226,11 +257,24 @@ export default function Accounting() {
       </div>
     </aside>
     <div className="page-wrapper">
-      <header className="navbar navbar-expand-md d-print-none">
-        <div className="container-xl">
+      <header className="navbar navbar-expand-md accounting-topbar d-print-none">
+        <div className="container-xl d-flex flex-nowrap gap-2">
+          <WorkspaceTools links={permitted.flatMap(([,links]) => links)} references={close => <>
+            {permitted.some(([,links]) => links.some(([id]) => id === 'sales')) &&
+              <QuickReference name="global_sale" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => {
+                if (id) {location.hash = 'sales/' + id;close()}
+              }}/>}
+            {permitted.some(([,links]) => links.some(([id]) => id === 'parties')) &&
+              <QuickReference name="global_party" label="یافتن طرف‌حساب" lookup={{kind:'statement-party'}} onPick={id => {
+                if (id) {location.hash = 'parties/' + id;close()}
+              }}/>}
+          </>
+          }>
+            <button type="button" className="btn btn-sm d-none d-lg-inline-flex" aria-label="تغییر اندازهٔ منو" aria-pressed={rail} onClick={() => setRail(!rail)}>☰</button>
+          </WorkspaceTools>
           <div className="d-flex align-items-center gap-2 ms-auto">
             <span className="avatar avatar-sm bg-primary-lt text-dark">{userRoles[user.role]?.[0]}</span>
-            <span>{userRoles[user.role]}</span><Button icon="exit" onClick={logout}>خروج</Button>
+            <span className="d-none d-md-inline">{userRoles[user.role]}</span><Button icon="exit" onClick={logout}>خروج</Button>
           </div>
         </div>
       </header>
@@ -242,7 +286,7 @@ export default function Accounting() {
             {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
             <div id={['reports','statements'].includes(active) ? undefined : active}>
               <Component key={current} permissions={user.permissions} statements={active === 'statements'}
-                admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'}/>
+                admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'} initialId={current.match(/^(?:sales|parties)\/(\d+)$/)?.[1]}/>
             </div>
           </>}
         </div>

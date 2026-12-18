@@ -36,13 +36,13 @@ export function PageHeader({ title, description, pretitle, children }) {
   return <header className="page-header mb-3">
     <div className="row g-3 align-items-center">
       <div className="col">
-        <ol className="breadcrumb mb-3" aria-label="مسیر صفحه">
+        <ol className="breadcrumb mb-1" aria-label="مسیر صفحه">
           <li className="breadcrumb-item"><a href="#home">حسابداری</a></li>
           <li className="breadcrumb-item active" aria-current="page">{title}</li>
         </ol>
         {pretitle && <div className="page-pretitle">{pretitle}</div>}
         <h1 className="page-title">{title}</h1>
-        {description && <div className="text-secondary mt-2">{description}</div>}
+        {description && <div className="text-secondary mt-1">{description}</div>}
       </div>
       {children && <div className="col-12 col-sm-auto ms-auto">{children}</div>}
     </div>

@@ -22,3 +22,75 @@
 
 .dashboard-brand img { width: min(100%, 12.5rem); height: auto; }
 @media (min-width: 768px) { .dashboard-brand { flex: 0 0 25%; } }
+
+/* Compact workspace. Print routes use their existing styles. */
+.tabler-accounting { --tblr-card-spacer-y: .75rem; --tblr-card-spacer-x: .75rem; }
+.tabler-accounting .page-body { margin-block: .625rem; }
+.tabler-accounting .card { --tblr-card-spacer-y: .75rem; --tblr-card-spacer-x: .75rem; }
+.tabler-accounting .card-header, .tabler-accounting .card-footer { padding: .5rem .75rem; }
+.tabler-accounting .page-header { margin-block-start: 0; }
+.tabler-accounting .gap-3 { gap: .625rem !important; }
+.tabler-accounting .row.g-3, .tabler-accounting .row-cards { --tblr-gutter-y: .625rem; }
+.tabler-accounting .table-responsive { max-height: 75vh; }
+.tabler-accounting .table { font-size: 13px; font-variant-numeric: tabular-nums; }
+.tabler-accounting .table thead { position: sticky; inset-block-start: 0; z-index: 1; background: var(--tblr-bg-surface-secondary); }
+.tabler-accounting .table :is(th,td) { padding: .25rem .625rem; height: 34px; }
+.tabler-accounting .table tbody tr:nth-child(even) { background: var(--tblr-bg-surface-secondary); }
+.tabler-accounting .table tbody tr:hover { background: var(--tblr-primary-lt); }
+.tabler-accounting .table .btn-icon { min-height: 26px; padding: 2px; }
+.tabler-accounting .table .avatar { --tblr-avatar-size: 1.375rem; }
+.tabler-accounting .table .dropdown[open] { min-width: max-content; }
+.tabler-accounting .form-control, .tabler-accounting .form-select, .tabler-accounting .input-group-text { min-height: 32px; padding-block: .25rem; }
+.tabler-accounting .form-hint { font-size: .75rem; }
+.tabler-accounting :focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+.accounting-topbar { min-height: 48px; }
+.accounting-command { max-width: 22rem; }
+.document-actions { position: sticky; inset-block-end: 0; z-index: 3; box-shadow: var(--tblr-shadow-card); }
+.document-actions p { margin: 0; }
+.data-row { cursor: pointer; }
+@media (min-width: 992px) {
+  .nav-compact .brand-sidebar { width: 3.75rem; }
+  .nav-compact .brand-sidebar :is(.navbar-brand img, .nav-link-title, .nav-group-label) { display: none; }
+  .nav-compact .brand-sidebar .nav-link-icon { margin: 0; }
+  .nav-compact .brand-sidebar ~ .page-wrapper { margin-inline-start: 3.75rem; }
+}
+@media print {
+  .tabler-accounting .table-responsive { max-height: none; overflow: visible; }
+  .tabler-accounting .table thead { position: static; }
+  .tabler-accounting .brand-sidebar, .tabler-accounting .page-header, .tabler-accounting .document-actions { display: none !important; }
+}
+.tabler-accounting .table [hidden] { display: none !important; }
+.table-tools { flex-basis: 100%; }
+@media print {
+  body:has(.accounting-print-target) * { visibility: hidden; }
+  body:has(.accounting-print-target) .accounting-print-target table,
+  body:has(.accounting-print-target) .accounting-print-target table * { visibility: visible; }
+  .accounting-print-target { position: absolute !important; inset: 0; border: 0; }
+  .accounting-print-target > :not(.table-responsive) { display:none !important; }
+}
+
+.accounting-topbar.navbar { --tblr-navbar-padding-y: .25rem; }
+.accounting-topbar .btn { min-height: 30px; padding-block: .2rem; }
+.document-actions .card-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.document-status { padding-inline: .75rem; }
+.table-tools .dropdown { position: relative; }
+.table-tools .dropdown-menu { position: absolute; z-index: 20; }
+.tabler-accounting .table :is(th,td) { padding-block: 2px; }
+.tabler-accounting .table :is(.btn-link, .btn-icon, thead .btn) {
+  min-height: 24px;
+  line-height: 1.25;
+  padding-block: 2px;
+}
+.tabler-accounting .card-header:has(.table-tools) { row-gap: .375rem !important; }
+.tabler-accounting .card-header:has(.table-tools) .form-label { margin-bottom: .125rem; }
+.tabler-accounting .table-responsive { max-height: 80vh; }
+@media (min-width: 992px) {
+  .document-grid [data-line] .form-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

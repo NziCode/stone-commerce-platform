@@ -24,7 +24,7 @@ final class SaleController
         )->when($code !== null, fn ($query) => $query->whereIn('id',
             DB::table('ac_sale_lines as l')->join('ac_purchase_lines as p', 'p.product_id', '=', 'l.product_id')
                 ->where('p.stone_code', $code)->select('l.invoice_id')))
-            ->orderByDesc('id')->paginate(30)->through(function ($row) {
+            ->orderByDesc('id')->paginate(in_array($request->integer('per_page'), [25, 50, 100], true) ? $request->integer('per_page') : 30)->through(function ($row) {
             $row->net_minor = (string) $row->net_minor;
             $row->jalali_date = JalaliDate::fromGregorian($row->invoice_date);
 

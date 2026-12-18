@@ -66,7 +66,7 @@ export default function Expenses({permissions}) {
         <FormSection disabled={busy} title="ایجاد یا ویرایش دسته">{field('id')}{field('label',true)}{field('parent_id')}
         <label className="field"><span className="form-label">وضعیت</span><select className="form-select" name="is_active"><option value="1">فعال</option><option value="0">غیرفعال</option></select></label><button className="btn btn-outline-secondary">ذخیره دسته</button></FormSection>
       </form>
-      <form className="m-0" onSubmit={e=>{e.preventDefault();command('/expenses',read(e))}}><FormSection disabled={busy} title="ثبت هزینه">
+      <form data-document-form className="m-0" onSubmit={e=>{e.preventDefault();command('/expenses',read(e))}}><FormSection disabled={busy} title="ثبت هزینه">
         {field('category_id',true,{kind:'category',params:{active:1}})}{['date','description','amount_minor','rial_rate'].map(k=>field(k,true))}
         {['product_id','warehouse_reference'].map(k=>field(k))}
         <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency_code"><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
@@ -74,7 +74,7 @@ export default function Expenses({permissions}) {
           <option value="cash">نقد</option><option value="bank">حواله بانکی</option><option value="payable">پرداختنی</option><option value="cheque">چک صادره</option></select></label>
         {['cash','bank'].includes(funding)?field('fund_id',true,fund({fund_kind:funding},{currency:'currency_code'})):<>{field('party_id',true)}{funding==='cheque'&&field('cheque_id',true)}</>}
         <Accounts data-full-width>{field('expense_account_id',true)}{!['cash','bank'].includes(funding) && field('payable_account_id',true)}</Accounts>
-        <button className="btn btn-primary">ثبت قطعی</button></FormSection></form>
+        <button data-save className="btn btn-primary">ثبت قطعی</button></FormSection></form>
     </>}
     
     <DataCard title="گردش هزینه‌ها" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const params=new URLSearchParams(read(e)).toString();setFilters(params);run(()=>list(params))}}><FilterRow>

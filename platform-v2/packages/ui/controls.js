@@ -2,6 +2,7 @@
 
 import { Fragment, Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 
+import { TableTools } from './data-table'
 import { IconDotsVertical, IconSearch, IconInbox } from '@tabler/icons-react'
 
 export function Field({ label, children, addon, hint, search = false }) {
@@ -45,9 +46,10 @@ export function RowActions({ children }) {
 }
 
 export function DataCard({ title, toolbar, action, footer, children }) {
-  return <section className="card">
+  const card = useRef(null)
+  return <section className="card" ref={card}>
     {(title || toolbar || action) && <div className="card-header d-flex flex-wrap align-items-center gap-3">
-      {title && <h2 className="card-title">{title}</h2>}{action && <div className="card-actions ms-auto">{action}</div>}{toolbar}
+      {title && <h2 className="card-title">{title}</h2>}{action && <div className="card-actions ms-auto">{action}</div>}{toolbar}<TableTools card={card} title={title}/>
     </div>}
     {children}
     {footer && <div className="card-footer">{footer}</div>}
@@ -55,7 +57,7 @@ export function DataCard({ title, toolbar, action, footer, children }) {
 }
 
 export function FormGrid({ children }) {
-  return <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 align-items-end">
+  return <div className="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-2 align-items-end">
     {Children.map(Children.toArray(children).flatMap(child => isValidElement(child) && child.type === Fragment ? Children.toArray(child.props.children) : [child]), child => child == null || typeof child === 'boolean' ? null :
       <div className={isValidElement(child) && (child.type === FormSection || child.props['data-full-width']) ? 'w-100' :
         isValidElement(child) && child.type === 'button' ? 'col align-self-end' : 'col'}>{child}</div>)}
@@ -71,6 +73,15 @@ export function FilterRow({ children }) {
   </div>
 }
 
+export function DocumentGrid({ columns, children, onKeyDown }) {
+  return <div className="card-body vstack gap-1 document-grid" onKeyDown={onKeyDown}>
+    <div className="row g-2 align-items-center d-none d-lg-flex border-bottom pb-1 text-secondary" aria-hidden="true">
+      {columns.map(([label, width]) => <div key={label} className={width}>{label}</div>)}
+    </div>
+    {children}
+  </div>
+}
+
 export function FormSection({ title, children, disabled }) {
   return <fieldset disabled={disabled} className="card card-body m-0">
     {title && <legend className="card-title mb-3">{title}</legend>}
@@ -79,7 +90,7 @@ export function FormSection({ title, children, disabled }) {
 }
 
 export function EmptyState({ children }) {
-  return <div className="empty py-4" role="status"><div className="empty-icon"><IconInbox size={28}/></div>
+  return <div className="empty py-2" role="status"><div className="empty-icon"><IconInbox size={20}/></div>
     <p className="empty-title">{children}</p></div>
 }
 
