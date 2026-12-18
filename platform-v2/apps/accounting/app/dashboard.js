@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Badge, Button, Icon, PageHeader, StatCard, State } from '../../../packages/ui/accounting'
+import { EmptyState } from '../../../packages/ui/controls'
 import { currencies, date, digits, money, moneyWithUnit } from '../../../packages/ui/values'
 import Image from 'next/image'
 import { panelUrl, request } from '../lib/api'
@@ -31,7 +32,9 @@ function reportingMonths() {
 function CashChart({ flows, currency }) {
   const node = useRef(null)
   const [failure,setFailure] = useState(false)
+  const hasData = flows.some(month => month.totals.some(row => row.currency === currency && (BigInt(row.debit_minor || '0') !== 0n || BigInt(row.credit_minor || '0') !== 0n)))
   useEffect(() => {
+    if (!hasData) return
     let chart
     let cancelled = false
     const host = node.current
@@ -55,7 +58,8 @@ function CashChart({ flows, currency }) {
       await chart.render()
     }).catch(() => { if (!cancelled) setFailure(true) })
     return () => { cancelled = true; chart?.destroy() }
-  },[flows,currency])
+  },[flows,currency,hasData])
+  if (!hasData) return <EmptyState>گردش وجهی در این بازه ثبت نشده است.</EmptyState>
   return <><div className="overflow-hidden" role="img" aria-label="نمودار ورود و خروج وجه به تفکیک ماه" ref={node}/>
     {failure && <State kind="error">رسم نمودار انجام نشد.</State>}</>
 }
@@ -83,7 +87,7 @@ function BalanceDonut({ assets, liabilities, currency }) {
     return () => { cancelled = true; chart?.destroy() }
   },[assets,liabilities,total,currency])
   return total ? <div className="overflow-hidden" role="img" aria-label="نسبت ماندهٔ مثبت مطالبات و بدهی‌ها" ref={node}/> :
-    <div className="empty py-4"><div className="empty-title">ماندهٔ مثبت ثبت نشده است</div></div>
+    <EmptyState>ماندهٔ مثبت ثبت نشده است.</EmptyState>
 }
 
 async function topDebtors(currency, signal) {
@@ -104,12 +108,12 @@ async function topDebtors(currency, signal) {
 function Positions({ title, data }) {
   return <div className="col-md-6"><section className="card h-100">
     <div className="card-header"><h2 className="card-title">{title}</h2></div>
-    <div className="table-responsive"><table className="table table-vcenter card-table">
+    <div className="table-responsive"><table className="table table-sm table-vcenter card-table">
       <thead><tr><th>طرف‌حساب یا سرفصل</th><th>مانده</th></tr></thead>
       <tbody>{data.page.data.slice(0,5).map((row,index) => <tr key={index}><td>{row.party || row.account}</td>
         <td><bdi>{moneyWithUnit(row.balance_minor,row.currency)}</bdi></td></tr>)}</tbody>
     </table></div>
-    {!data.page.data.length && <div className="card-body text-secondary">مانده‌ای ثبت نشده است.</div>}
+    {!data.page.data.length && <EmptyState>مانده‌ای ثبت نشده است.</EmptyState>}
   </section></div>
 }
 
@@ -157,13 +161,14 @@ export default function Dashboard({ operational }) {
     </PageHeader>
     {error ? <State kind="error">دریافت گزارش‌ها انجام نشد. <Button onClick={() => {setError(false);setRetry(retry+1)}}>تلاش دوباره</Button></State>
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
-      <section className="card bg-primary-lt mb-3"><div className="card-body d-flex align-items-center justify-content-between gap-3 flex-wrap">
-        <div><h2 className="h1 mb-2">به میز کار حسابداری خوش آمدید</h2>
+      <section className="card mb-3 overflow-hidden"><div className="d-flex flex-column flex-md-row">
+        <div className="dashboard-brand brand-plate d-flex align-items-center justify-content-center p-4"><Image unoptimized src={panelUrl('/brand/en-white.svg')} alt="گروه تجاری EN" width={200} height={55}/></div>
+        <div className="flex-fill"><div className="card-body">
+          <h2 className="h2 mb-2">به میز کار حسابداری خوش آمدید</h2>
           <div className="text-secondary mb-3">{date(jalali.format(new Date()))}</div>
-          <div className="d-flex flex-wrap gap-3"><span>نقدینگی <bdi className="fw-bold">{moneyWithUnit(balance(0),currency)}</bdi></span>
-            <span>اسناد امروز <bdi className="fw-bold">{digits(results.documents.today)}</bdi></span></div>
-        </div>
-        <span className="brand-plate"><Image unoptimized src={panelUrl('/brand/en-white.svg')} alt="گروه تجاری EN" width={200} height={55}/></span>
+          <div className="row g-3"><div className="col-7"><div className="text-secondary small mb-1">نقدینگی</div><bdi className="h3">{moneyWithUnit(balance(0),currency)}</bdi></div>
+            <div className="col-5"><div className="text-secondary small mb-1">اسناد امروز</div><bdi className="h3">{digits(results.documents.today)}</bdi></div></div>
+        </div></div>
       </div></section>
       <div className="row row-deck row-cards mb-3">
         {titles.map((title,index) => {
@@ -198,12 +203,12 @@ export default function Dashboard({ operational }) {
         </section></div>
         <div className="col-lg-6"><section className="card h-100">
           <div className="card-header"><h2 className="card-title">اسناد اخیر دفترکل</h2></div>
-          {results.documents.recent.length ? <div className="card-body"><div className="timeline">
-            {results.documents.recent.map(row => <div className="timeline-event" key={row.journal_id}>
-              <span className="timeline-event-icon bg-primary-lt"><Icon name="file"/></span>
-              <div className="card timeline-event-card"><div className="card-body py-2 d-flex justify-content-between gap-2"><span>سند دفترکل {digits(row.journal_id)}</span><bdi className="text-secondary">{date(row.jalali_date)}</bdi></div></div>
-            </div>)}
-          </div></div> : <div className="card-body text-secondary">سندی در بازهٔ گزارش وجود ندارد.</div>}
+          {results.documents.recent.length ? <div className="table-responsive"><table className="table table-sm table-vcenter card-table">
+            <thead><tr><th scope="col">شمارهٔ سند</th><th scope="col">تاریخ</th></tr></thead>
+            <tbody>{results.documents.recent.map(row => <tr key={row.journal_id}>
+              <td>{digits(row.journal_id)}</td><td><bdi>{date(row.jalali_date)}</bdi></td>
+            </tr>)}</tbody>
+          </table></div> : <EmptyState>سندی در بازهٔ گزارش وجود ندارد.</EmptyState>}
         </section></div>
         {debtors?.currency === currency && !debtors.error ?
           <Positions title="پنج بدهکار با بیشترین مانده" data={{page:{data:debtors.rows}}}/> :
@@ -214,10 +219,10 @@ export default function Dashboard({ operational }) {
       <section className="card">
         <div className="card-header"><h2 className="card-title">نزدیک‌ترین سررسیدها</h2></div>
         {results.snapshots[3].page.data.length ? <div className="table-responsive">
-          <table className="table table-vcenter card-table"><thead><tr><th>طرف‌حساب</th><th>سررسید</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
+          <table className="table table-sm table-vcenter card-table"><thead><tr><th>طرف‌حساب</th><th>سررسید</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
             <tbody>{results.snapshots[3].page.data.slice(0,5).map(row => <tr key={row.id}><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt" aria-hidden="true">{row.party?.[0] ?? "—"}</span>{row.party}</div></td>
               <td><bdi>{date(row.due_on)}</bdi></td><td><bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></td><td><Badge status={row.status}/></td></tr>)}</tbody>
-          </table></div> : <div className="card-body text-secondary">چک آتی در گزارش وجود ندارد.</div>}
+          </table></div> : <EmptyState>چک آتی در گزارش وجود ندارد.</EmptyState>}
       </section>
     </>}
   </>

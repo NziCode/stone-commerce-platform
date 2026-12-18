@@ -17,3 +17,8 @@
 }
 .tabler-dialog { border: 0; padding: 0; width: min(94vw, 42rem); background: transparent; }
 .tabler-dialog::backdrop { background: #0b214780; }
+
+.trial-banner { margin: 0; padding: .5rem 1rem; text-align: center; background: var(--tblr-warning-lt); color: var(--tblr-body-color); }
+
+.dashboard-brand img { width: min(100%, 12.5rem); height: auto; }
+@media (min-width: 768px) { .dashboard-brand { flex: 0 0 25%; } }

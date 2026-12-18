@@ -2,7 +2,7 @@
 
 import { StatusBadge } from '../../../packages/ui/accounting'
 
-import { DataCard, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { date as displayDate, moneyWithUnit, digits } from '../../../packages/ui/values'
 
@@ -92,18 +92,18 @@ export default function Cheques({ permissions }) {
       {books.length > 0 && <ul>{books.map(book => <li key={book.id}>{book.label} · شناسه {book.id} · شماره‌های {book.first_number} تا {book.last_number}</li>)}</ul>}
       <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <form className="m-0" key={action} onSubmit={submit}><FormSection disabled={busy}>{forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
-        {!["book","reverse"].includes(action) && <Accounts>{forms[action][1].split(' ').filter(key => key.endsWith('_account_id') && !['cash_account_id'].includes(key)).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}</Accounts>}
+        {!["book","reverse"].includes(action) && <Accounts data-full-width>{forms[action][1].split(' ').filter(key => key.endsWith('_account_id') && !['cash_account_id'].includes(key)).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}</Accounts>}
         {['received','issued'].includes(action) && <label className="field"><span className="form-label">تأیید دستی صادرکننده</span><select className="form-select" name="issuer_confirmed"><option value="">ثبت نشده</option><option value="yes">تأیید</option><option value="no">عدم تأیید</option></select></label>}
         <button className="btn btn-primary">ثبت</button>
       </FormSection></form>
     </>}
     
-    <DataCard title="تقویم سررسید" toolbar={<form className="w-100 m-0" key={calendarKey} onSubmit={calendar}><FormGrid>
+    <DataCard title="تقویم سررسید" toolbar={<form className="w-100 m-0" key={calendarKey} onSubmit={calendar}><FilterRow>
       {['from','to','bank','party_id'].map(key => field(key))}
       {field('status', {'':'همه چک‌های باز',...statuses})}
       {field('direction', {'':'هر دو جهت',...directionLabels})}
       <button className="btn btn-primary" disabled={busy}>نمایش سررسیدها</button><button className="btn btn-outline-secondary" disabled={busy} value="excel">خروجی اکسل</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setCalendarKey(calendarKey+1);setRows([])}}>پاک‌کردن فیلتر</button>
-    </FormGrid></form>}>{rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+    </FilterRow></form>}>{rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}><td>{row.id}</td><td>{directionLabels[row.direction]} {digits(row.cheque_number)}</td><td>{directionLabels[row.direction]}</td><td>{row.party_name ?? '—'}</td><td>{row.bank_name}</td>
         <td>{row.overdue ? <strong>{displayDate(row.due_jalali ?? row.due_on)} · گذشته از موعد</strong> : displayDate(row.due_on)}</td>
         <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td><StatusBadge status={row.status} label={statuses[row.status]}/></td></tr>)}</tbody>

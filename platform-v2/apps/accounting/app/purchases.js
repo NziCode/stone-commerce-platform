@@ -1,6 +1,6 @@
 'use client'
 
-import { DataCard, Field, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { DataCard, FilterRow, Field, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { Pagination, StatusBadge } from '../../../packages/ui/accounting'
 import { date as displayDate, moneyWithUnit, digits, currencies } from '../../../packages/ui/values'
@@ -104,26 +104,27 @@ export default function Purchases({ permissions }) {
   return <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
     <DataCard title="اسناد خرید" action={canWrite && <button className="btn btn-primary" disabled={busy} onClick={() => {setDetail(null);setLineCount(1);setEstimate(null);setEditing(true)}}>پیش‌نویس جدید</button>} toolbar={<>
-<form className="w-100 m-0" onSubmit={event => {event.preventDefault();run(() => page())}}><FormGrid>
+<form className="w-100 m-0" onSubmit={event => {event.preventDefault();run(() => page())}}><FilterRow>
         <Field label="کد سنگ" search><input value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
         <button className="btn btn-outline-secondary" disabled={busy}>نمایش خریدها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
-      </FormGrid></form>      <ReferencePicker name="purchase_lookup" label="یافتن خرید" lookup={{kind:'purchase'}} onPick={id => id && run(() => open(id))}/>
+      <ReferencePicker name="purchase_lookup" label="یافتن خرید" lookup={{kind:'purchase'}} onPick={id => id && run(() => open(id))}/></FilterRow></form>
       
     </>} footer={list && <Pagination current={list.current_page} last={list.last_page} busy={busy} onPage={number => run(() => page(number))}/>}>
       {list?.data.length ? (<div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','تأمین‌کننده','تاریخ','وضعیت','مبلغ'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-      <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td><StatusBadge status={row.status}/></td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
+      <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-link p-0" disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td><StatusBadge status={row.status}/></td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
     </table></div>) : <EmptyState>{list ? 'خریدی یافت نشد.' : 'فیلترهای مورد نظر را اعمال کنید.'}</EmptyState>}
     </DataCard>
     {editing && <form className="m-0" key={record?.id ?? 'new'} onSubmit={draft} onChange={event => {
       const form = event.currentTarget
       requestAnimationFrame(() => updateEstimate(form))
     }}><FormSection disabled={busy}>{headerKeys.filter(key => !key.endsWith('_account_id')).map(key => field(key, key === 'date' ? record?.jalali_date : record?.[key]))}
-      <Accounts>{headerKeys.filter(key => key.endsWith('_account_id')).map(key => field(key, record?.[key]))}</Accounts>
+      <Accounts data-full-width>{headerKeys.filter(key => key.endsWith('_account_id')).map(key => field(key, record?.[key]))}</Accounts>
       <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency_code" defaultValue={record?.currency_code || 'IRR'}><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
       {Array.from({ length: lineCount }, (_, index) => <FormSection key={index} title={<> سنگ {index + 1}</>}>
         {lineKeys.map(key => field(key, record?.lines[index]?.[key], index + '.', !['name_en','stone_code'].includes(key)))}</FormSection>)}
-      <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount + 1)} disabled={lineCount >= 50}>افزودن سنگ</button>
+      <div data-full-width className="border-top pt-3 d-flex flex-wrap gap-2">      <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount + 1)} disabled={lineCount >= 50}>افزودن سنگ</button>
       <button className="btn btn-outline-secondary" type="button" onClick={() => setLineCount(lineCount - 1)} disabled={lineCount <= 1}>حذف آخرین ردیف</button>
+</div>
       <output className="running-total" aria-live="polite">جمع بهای سنگ‌ها {estimate?.lines === lineCount ? moneyWithUnit(estimate.total,estimate.currency) : '—'}</output>
       <button className="btn btn-primary">ذخیره پیش‌نویس</button>
     </FormSection></form>}

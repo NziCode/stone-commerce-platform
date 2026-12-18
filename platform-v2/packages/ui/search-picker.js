@@ -123,8 +123,8 @@ export function SearchPicker({ name, label, lookup, load, required = false, defa
   }}>
     <span className="form-label picker-label">{label}</span>
     <input ref={hidden} type="hidden" name={name} value={choice?.id ?? ''} data-currency={choice?.currency}/>
-    <button className="btn btn-outline-secondary w-100 justify-content-start text-wrap" type="button" ref={trigger} aria-expanded={open} aria-label={label + (required ? '، الزامی' : '') + (choice?.label ? '، ' + choice.label : '')}
-      onClick={() => { if (!open) setResult(null); setOpen(!open) }}>{choice?.label || (choice ? 'انتخاب قبلی' : 'انتخاب')}</button>
+    <button className="form-select text-start" type="button" ref={trigger} aria-expanded={open} aria-label={label + (required ? '، الزامی' : '') + (choice?.label ? '، ' + choice.label : '')}
+      onClick={() => { if (!open) setResult(null); setOpen(!open) }}>{choice?.label || (choice ? 'انتخاب قبلی' : label + '…')}</button>
     {choice && !required && <button type="button" onClick={() => finish(null)}>پاک کردن انتخاب</button>}
     {open && <div>
       <label>جست‌وجو در {label}<input className="form-control" ref={search} type="search" maxLength={100} value={query} onChange={event => {setQuery(event.target.value); setPage(1)}}/></label>

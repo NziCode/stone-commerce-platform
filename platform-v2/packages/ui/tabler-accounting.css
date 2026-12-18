@@ -19,7 +19,7 @@
 }
 .brand-sidebar, .brand-plate { background: #0b2147 !important; }
 .brand-sidebar .navbar-collapse { visibility: visible; }
-.brand-sidebar .navbar-brand img, .brand-plate img { width: 9rem; height: auto; }
+.brand-sidebar .navbar-brand img { width: 9rem; height: auto; }
 .tabler-accounting .apexcharts-tooltip { direction: rtl; }
 .tabler-accounting .breadcrumb { --tblr-breadcrumb-item-padding-x: .75rem; }
 .tabler-accounting .breadcrumb-item + .breadcrumb-item::before { margin-inline-end: .375rem; }

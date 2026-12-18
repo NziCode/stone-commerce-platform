@@ -1,6 +1,5 @@
 import '@fontsource/vazirmatn/400.css'
 import '@fontsource/vazirmatn/700.css'
-import '../../../packages/ui/base.css'
 import '@tabler/core/dist/css/tabler.rtl.min.css'
 import '../../../packages/ui/accounting.css'
 import '../../../packages/ui/tabler-accounting.css'

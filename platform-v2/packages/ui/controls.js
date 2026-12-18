@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 
 import { IconDotsVertical, IconSearch, IconInbox } from '@tabler/icons-react'
 
@@ -19,8 +19,9 @@ export function Field({ label, children, addon, hint, search = false }) {
     })
   })
   return <label className="field d-block mb-0"><span className={'form-label' + (required ? ' required' : '')}>{label}</span>
-    {addon ? <span className="input-group">{controls}<span className="input-group-text">{addon}</span></span> :
+    {addon ? <span className="input-group flex-nowrap">{Children.toArray(controls).filter(child => child.props?.type !== 'hidden')}<span className="input-group-text">{addon}</span></span> :
       search ? <span className="input-icon d-block">{controls}<span className="input-icon-addon"><IconSearch size={18}/></span></span> : controls}
+    {addon && Children.toArray(controls).filter(child => child.props?.type === 'hidden')}
     {invalid ? <span id={hintId} className="invalid-feedback d-block">مقدار این فیلد را بررسی کنید.</span> :
       hint && <span id={hintId} className="form-hint">{hint}</span>}
   </label>
@@ -54,10 +55,19 @@ export function DataCard({ title, toolbar, action, footer, children }) {
 }
 
 export function FormGrid({ children }) {
-  return <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 align-items-start">
-    {Children.map(children, child => child == null || typeof child === 'boolean' ? null :
-      <div className={isValidElement(child) && child.type === FormSection ? 'w-100' :
+  return <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 align-items-end">
+    {Children.map(Children.toArray(children).flatMap(child => isValidElement(child) && child.type === Fragment ? Children.toArray(child.props.children) : [child]), child => child == null || typeof child === 'boolean' ? null :
+      <div className={isValidElement(child) && (child.type === FormSection || child.props['data-full-width']) ? 'w-100' :
         isValidElement(child) && child.type === 'button' ? 'col align-self-end' : 'col'}>{child}</div>)}
+  </div>
+}
+
+export function FilterRow({ children }) {
+  const items = Children.toArray(children)
+  const buttons = items.filter(child => isValidElement(child) && (child.type === 'button' || child.props.onClick || child.props.type === 'submit'))
+  return <div className="row g-2 align-items-end w-100">
+    {items.filter(child => !buttons.includes(child)).map((child,index) => <div className="col-12 col-md" key={child.key || index}>{child}</div>)}
+    {!!buttons.length && <div className="col-12 col-md-auto"><div className="d-flex flex-wrap gap-2">{buttons}</div></div>}
   </div>
 }
 

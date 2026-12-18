@@ -1,6 +1,6 @@
 'use client'
 
-import { DataCard, Field, FormGrid, EmptyState } from '../../../packages/ui/controls'
+import { DataCard, FilterRow, Field, FormGrid, EmptyState } from '../../../packages/ui/controls'
 
 import { displayCell } from '../../../packages/ui/values'
 
@@ -83,7 +83,7 @@ export default function ReportPanel({ statements = false }) {
       setMode(event.target.value); setResult(null); setApplied(null); setError('')
     }}>{Object.entries(statements ? {statement:'صورتحساب طرف',debit:'بدهکاران',credit:'بستانکاران'} : reports)
       .map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
-    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FormGrid>{isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}} required/>}
+    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FilterRow>{isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}} required/>}
       {(isStatement || (!statements && !snapshots.includes(mode))) &&
         <NumericField name="from" kind="date" label="از تاریخ شمسی" required={false}/>}
       <NumericField name="to" kind="date" required={false} label={snapshots.includes(mode) || (statements && !isStatement) ? 'تاریخ مبنا (شمسی)' : 'تا تاریخ شمسی'}/>
@@ -94,7 +94,7 @@ export default function ReportPanel({ statements = false }) {
       {mode === 'upcoming-cheques' && <label className="field"><span className="form-label">جهت</span><select className="form-select" name="direction"><option value="">همه</option>
         <option value="received">دریافتی</option><option value="issued">صادره</option></select></label>}
       <button className="btn btn-primary">نمایش</button><button className="btn btn-outline-secondary" type="button" onClick={()=>{setFilterVersion(filterVersion+1);setResult(null);setApplied(null);setError('')}}>پاک‌کردن فیلتر</button>
-    </FormGrid></fieldset></form>
+    </FilterRow></fieldset></form>
     </>} footer={result && <div className="vstack gap-3">
       <Pagination current={result.page.current_page} last={result.page.last_page} busy={busy} onPage={page => run(async () =>
         setResult((await request(applied + '&page=' + page)).data))}/>

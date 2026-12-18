@@ -1,6 +1,6 @@
 'use client'
 
-import { DataCard, FormGrid, FormSection, EmptyState, RowActions } from '../../../packages/ui/controls'
+import { DataCard, FilterRow, FormGrid, FormSection, EmptyState, RowActions } from '../../../packages/ui/controls'
 
 import { date as displayDate, moneyWithUnit, number, digits } from '../../../packages/ui/values'
 
@@ -67,18 +67,19 @@ export default function Waybills({admin = false}) {
       </FormSection>
     </form>}
     <form className="m-0" onSubmit={register}><FormSection disabled={busy} title={admin?'ثبت بارنامه با تأیید اختلاف کرایه':'ثبت بارنامه'}>
-      {headers.filter(key=>key!=='payable_account_id').map(key=>field(key,'',!['notes','advance_fund_id'].includes(key)))}<Accounts>{field('payable_account_id','',true)}</Accounts>
+      {headers.filter(key=>key!=='payable_account_id').map(key=>field(key,'',!['notes','advance_fund_id'].includes(key)))}<Accounts data-full-width>{field('payable_account_id','',true)}</Accounts>
       {Array.from({length:lines},(_,i)=><FormSection key={i} title={<> سنگ {i+1}</>}>{lineFields.map(key=>field(key,i+'.',!key.startsWith('freight'),key==='purchase_line_id'?{kind:admin?'correction-line':'purchase-line',depends:{account:'payable_account_id'},unique:true}:undefined))}</FormSection>)}
       <p>برای هر خط فقط یکی از کرایهٔ کل و نرخ هر تن را وارد کنید.</p>
-      <button className="btn btn-outline-secondary" type="button" disabled={lines>=50} onClick={()=>setLines(lines+1)}>افزودن سنگ</button>
+      <div data-full-width className="border-top pt-3 d-flex flex-wrap gap-2">      <button className="btn btn-outline-secondary" type="button" disabled={lines>=50} onClick={()=>setLines(lines+1)}>افزودن سنگ</button>
       <button className="btn btn-outline-secondary" type="button" disabled={lines<=1} onClick={()=>setLines(lines-1)}>حذف آخرین خط</button><button className="btn btn-primary">ثبت</button>
+</div>
     </FormSection></form>
     {admin?<form className="m-0" onSubmit={e=>{e.preventDefault();const {id,date}=read(e.currentTarget);save('/waybills/'+id+'/reverse',{date})}}>
       <FormSection disabled={busy} title="معکوس بارنامه">{field('id','',true)}{field('date','',true)}<button className="btn btn-danger">ثبت سند معکوس</button></FormSection>
-    </form>:<>    <DataCard title="گردش رانندگان" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const query=new URLSearchParams(read(e.currentTarget));run(async()=>setList((await request('/waybills?'+query)).data))}}><FormGrid>
+    </form>:<>    <DataCard title="گردش رانندگان" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const query=new URLSearchParams(read(e.currentTarget));run(async()=>setList((await request('/waybills?'+query)).data))}}><FilterRow>
       {field('driver_id')}{field('stone_code')}<label className="form-check form-switch"><input className="form-check-input" type="checkbox" name="unpaid" value="1"/><span className="form-check-label">فقط پرداختنی</span></label>
       <button className="btn btn-primary" disabled={busy}>نمایش گردش و مانده</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setFilterVersion(filterVersion+1);setList(null)}}>پاک‌کردن فیلتر</button>
-    </FormGrid></form>}>
+    </FilterRow></form>}>
     {!list && <EmptyState>فیلترهای مورد نظر را اعمال کنید.</EmptyState>}
     {list&&<>{list.driver&&<><p>{list.driver.name_fa} · مانده علی‌الحساب {moneyWithUnit(list.advance_balance_irr,"IRR")}</p><ul>{list.advance_movements.map((item,i)=><li key={i}>{displayDate(item.jalali_date)} · سند {digits(item.journal_id)} · {moneyWithUnit(item.amount_irr,"IRR")}</li>)}</ul></>}<ul>{list.drivers.map(row=><li key={row.driver_id}>{row.driver_name ?? '—'} · مانده {moneyWithUnit(row.outstanding_irr,"IRR")} <a href={panelUrl('/waybill-print/?driver='+row.driver_id)} target="_blank" rel="noopener">چاپ حساب</a></li>)}</ul>
       <div className="table-responsive"><table className="table table-vcenter card-table table-hover">

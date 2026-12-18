@@ -2,7 +2,7 @@
 
 import { Pagination } from '../../../packages/ui/accounting'
 
-import { DataCard, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { date as displayDate, moneyWithUnit } from '../../../packages/ui/values'
 
@@ -73,13 +73,13 @@ export default function Expenses({permissions}) {
         <label className="field"><span className="form-label">روش تامین</span><select className="form-select" name="funding" value={funding} onChange={e=>setFunding(e.target.value)}>
           <option value="cash">نقد</option><option value="bank">حواله بانکی</option><option value="payable">پرداختنی</option><option value="cheque">چک صادره</option></select></label>
         {['cash','bank'].includes(funding)?field('fund_id',true,fund({fund_kind:funding},{currency:'currency_code'})):<>{field('party_id',true)}{funding==='cheque'&&field('cheque_id',true)}</>}
-        <Accounts>{field('expense_account_id',true)}{!['cash','bank'].includes(funding) && field('payable_account_id',true)}</Accounts>
+        <Accounts data-full-width>{field('expense_account_id',true)}{!['cash','bank'].includes(funding) && field('payable_account_id',true)}</Accounts>
         <button className="btn btn-primary">ثبت قطعی</button></FormSection></form>
     </>}
     
-    <DataCard title="گردش هزینه‌ها" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const params=new URLSearchParams(read(e)).toString();setFilters(params);run(()=>list(params))}}><FormGrid>
+    <DataCard title="گردش هزینه‌ها" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const params=new URLSearchParams(read(e)).toString();setFilters(params);run(()=>list(params))}}><FilterRow>
       {['from','to','category_id','product_id','stone_code'].map(k=>field(k))}<button className="btn btn-primary" disabled={busy}>نمایش هزینه‌ها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setFilterVersion(filterVersion+1);setFilters('');run(()=>list(''))}}>پاک‌کردن فیلتر</button>
-    </FormGrid></form>} footer={rows && <Pagination current={rows.page.current_page}
+    </FilterRow></form>} footer={rows && <Pagination current={rows.page.current_page}
       last={rows.page.last_page} busy={busy} onPage={page => run(() => list(filters,page))}/>}>
       {rows?.page.data.length ? <div className="table-responsive"><table className="table table-vcenter card-table table-hover">
       <thead><tr><th>تاریخ</th><th>شرح</th><th>طرف‌حساب</th><th>کد سنگ</th><th>مبلغ</th></tr></thead>

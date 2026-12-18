@@ -8,13 +8,13 @@ export { ascii, currencies, date, digits, displayCell, money, moneyWithUnit, num
 import {
   IconBuildingBank, IconCalendar, IconChartBar, IconDashboard, IconFileText, IconLogout,
   IconPackage, IconPlus, IconSearch, IconTrendingDown, IconTrendingUp, IconTruck, IconUsers,
-  IconArrowRight,
+  IconArrowRight, IconChevronRight, IconChevronLeft,
 } from '@tabler/icons-react'
 
 const icons = {
   home:IconDashboard, users:IconUsers, bank:IconBuildingBank, file:IconFileText, chart:IconChartBar,
   box:IconPackage, truck:IconTruck, exit:IconLogout, plus:IconPlus, search:IconSearch,
-  calendar:IconCalendar, up:IconTrendingUp, down:IconTrendingDown, arrow:IconArrowRight,
+  calendar:IconCalendar, up:IconTrendingUp, down:IconTrendingDown, arrow:IconArrowRight, IconChevronRight, IconChevronLeft,
 }
 export function Icon({ name }) {
   const Glyph = icons[name] || IconFileText
@@ -69,14 +69,14 @@ export function Tabs({ items, value, onChange }) {
   return <div className="ui-tabs" aria-label="نمایش">{items.map(([id,label]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}>{label}</button>)}</div>
 }
 export function Pagination({ current, last, busy, onPage }) {
-  return <nav aria-label="صفحه‌بندی" className="d-flex align-items-center justify-content-end gap-3">
+  return <nav aria-label="صفحه‌بندی" className="d-flex flex-wrap align-items-center justify-content-between gap-3 w-100">
     <span className="text-secondary small">صفحهٔ {digits(current)} از {digits(last || 1)}</span>
     <ul className="pagination m-0">
       <li className={'page-item' + (current <= 1 ? ' disabled' : '')}>
-        <button type="button" className="page-link" disabled={busy || current <= 1} onClick={() => onPage(current - 1)}>قبلی</button>
+        <button type="button" className="page-link" disabled={busy || current <= 1} onClick={() => onPage(current - 1)}><IconChevronRight size={16}/>قبلی</button>
       </li>
       <li className={'page-item' + (current >= last ? ' disabled' : '')}>
-        <button type="button" className="page-link" disabled={busy || current >= last} onClick={() => onPage(current + 1)}>بعدی</button>
+        <button type="button" className="page-link" disabled={busy || current >= last} onClick={() => onPage(current + 1)}>بعدی<IconChevronLeft size={16}/></button>
       </li>
     </ul>
   </nav>

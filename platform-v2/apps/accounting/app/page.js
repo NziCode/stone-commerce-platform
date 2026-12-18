@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { DataCard, EmptyState, Field, FormGrid, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
+import { DataCard, FilterRow, EmptyState, Field, FormGrid, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
 import Image from 'next/image'
 import { Button, Icon, PageHeader, State, StatusBadge } from '../../../packages/ui/accounting'
 import Dashboard from './dashboard'
@@ -137,20 +137,20 @@ function Parties({ permissions }) {
   }
   return <section className="vstack gap-3">
     <DataCard title="دفتر طرف‌حساب" action={permissions.includes('parties.create') && <Button variant="primary" icon="plus" onClick={() => setEditor({})}>طرف‌حساب جدید</Button>} toolbar={<>
-    <form key={filterVersion} className="d-flex flex-wrap gap-3 align-items-end" onSubmit={search}>
+    <form key={filterVersion} className="w-100 m-0" onSubmit={search}><FilterRow>
       <Field label="نام یا کد" search><input name="q" maxLength={191} /></Field>
       <Field label="نوع"><select name="role"><option value="">همه</option>{Object.entries(roleLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></Field>
       <Field label="وضعیت"><select name="active"><option value="">همه</option><option value="1">فعال</option><option value="0">غیرفعال</option></select></Field>
       <button className="btn btn-outline-secondary" disabled={busy}>جست‌وجو</button>
       <Button type="button" disabled={busy} onClick={() => {const params = new URLSearchParams();setFilterVersion(filterVersion+1);setFilter(params.toString());load(params)}}>پاک‌کردن فیلتر</Button>
-    </form></>}
+    </FilterRow></form></>}
     footer={next && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => { const params = new URLSearchParams(filter); params.set('cursor', next); load(params.toString(), true) }}>صفحه بعد</button>}>
     <Toast message={message}/><Toast message={error} error/>
     <Table headings={['کد', 'نام', 'نوع', 'وضعیت', 'عملیات']}>{items.map(party => <tr key={party.id}>
       <td><bdi>{party.partyCode}</bdi></td><td>{party.nameFa}</td><td>{party.roles.map(role => roleLabels[role]).join('، ')}</td><td><StatusBadge tone={party.active ? 'bg-green-lt' : 'bg-secondary-lt'} label={party.active ? 'فعال' : 'غیرفعال'}/></td>
       <td><RowActions>{permissions.includes('parties.edit') && <button className="dropdown-item" onClick={() => open(party.id)}>ویرایش</button>}{permissions.includes('parties.delete') && <button className="dropdown-item" onClick={() => open(party.id, true)}>بایگانی</button>}</RowActions></td>
     </tr>)}</Table>
-    {!items.length && busy ? <State kind="loading">در حال دریافت…</State> : <EmptyState>طرف‌حسابی یافت نشد.</EmptyState>}
+    {!items.length && (busy ? <State kind="loading">در حال دریافت…</State> : <EmptyState>طرف‌حسابی یافت نشد.</EmptyState>)}
     </DataCard>
     {editor && <EditParty key={editor.record?.data.id || 'new'} record={editor.record} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setMessage('طرف‌حساب ذخیره شد.'); load(filter) }}/>}
     {archive && <Modal title="بایگانی طرف‌حساب" onClose={() => setArchive(null)}><p>بایگانی «{archive.data.nameFa}» را تأیید می‌کنید؟</p><button className="btn btn-danger" disabled={busy} onClick={remove}>تأیید بایگانی</button></Modal>}
