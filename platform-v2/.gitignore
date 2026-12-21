@@ -36,3 +36,4 @@ __pycache__/
 # local evidence archives
 /docs/build-reports/evidence/*.zip
 **/.qa-trial-out/
+/local-demo-login.txt

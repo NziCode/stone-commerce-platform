@@ -111,7 +111,11 @@ if (($argv[2] ?? '') === '--presentation') {
         exit(1);
     }
 }
+$loginFile = dirname(__DIR__).'/local-demo-login.txt';
+$lines = [];
 foreach ($passwords as $email => $password) {
     fwrite(STDOUT, "$email  $password\n");
+    $lines[] = "$email  $password";
 }
+file_put_contents($loginFile, "Local demo login (changes on every launch)\n".implode("\n", $lines)."\n", LOCK_EX);
 
