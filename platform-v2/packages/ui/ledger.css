@@ -1,0 +1,242 @@
+/* Ledger design system for the accounting workspace.
+   Loaded after Tabler core: it re-skins every Tabler primitive the pages use.
+   Idea: a stone-merchant's ledger. Limestone ground, ink rules, brass for totals,
+   orange only where the accountant must act. */
+.ledger {
+  --ink: #0b2147;
+  --ink-2: #33466b;
+  --ink-3: #66748f;
+  --stone: #e6e6e1;
+  --stone-2: #dcdcd5;
+  --paper: #fcfcfb;
+  --rule: #cfcfc7;
+  --rule-soft: #e3e3dc;
+  --act: #ff5a1f;
+  --act-ink: #b83a07;
+  --brass: #a87b1c;
+  --plus: #2c6a4d;
+  --minus: #b3261e;
+  --wait: #8a6100;
+  --r: 3px;
+
+  --tblr-font-sans-serif: Vazirmatn, system-ui, sans-serif;
+  --tblr-body-bg: var(--stone);
+  --tblr-body-color: var(--ink);
+  --tblr-bg-surface: var(--paper);
+  --tblr-bg-surface-secondary: #f2f2ee;
+  --tblr-border-color: var(--rule);
+  --tblr-border-radius: var(--r);
+  --tblr-border-radius-sm: 2px;
+  --tblr-border-radius-lg: var(--r);
+  --tblr-secondary: var(--ink-3);
+  --tblr-primary: var(--act);
+  --tblr-primary-rgb: 255, 90, 31;
+  --tblr-primary-lt: #ffeee5;
+  --tblr-shadow-card: none;
+  --tblr-card-border-color: var(--rule);
+  --tblr-card-border-radius: var(--r);
+  background: var(--stone);
+  color: var(--ink);
+  font-family: var(--tblr-font-sans-serif);
+  font-size: 13.5px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+}
+.ledger * { letter-spacing: 0; }
+.ledger h1, .ledger h2, .ledger h3 { color: var(--ink); font-weight: 700; }
+
+/* ---------- Shell ---------- */
+.ledger .shell-bar {
+  position: sticky; inset-block-start: 0; z-index: 30; height: 46px;
+  display: flex; align-items: center; gap: .75rem; padding-inline: .875rem;
+  background: var(--ink); color: #fff;
+  border-block-end: 3px solid var(--act);
+}
+.ledger .shell-bar a, .ledger .shell-bar button { color: inherit; }
+.ledger .shell-brand { display: flex; align-items: center; width: 8.5rem; flex: none; }
+.ledger .shell-brand img { width: 100%; height: auto; }
+.ledger .shell-bar .btn { color: #fff; border-color: #ffffff40; background: transparent; min-height: 28px; padding: 0 .625rem; font-size: 12.5px; }
+.ledger .shell-bar .btn:hover { background: #ffffff1a; border-color: #ffffff80; }
+.ledger .shell-bar kbd { background: #ffffff22; color: #fff; border-radius: 2px; font-size: 11px; padding: 0 .3rem; }
+.ledger .shell-user { margin-inline-start: auto; display: flex; align-items: center; gap: .625rem; font-size: 12.5px; }
+.ledger .shell-user b { font-weight: 500; opacity: .85; }
+.ledger .rail-toggle { display: none; }
+.ledger .rail {
+  position: fixed; inset-block: 49px 0; inset-inline-start: 0; width: 5.25rem; z-index: 20;
+  background: var(--paper); border-inline-end: 1px solid var(--rule);
+  overflow-y: auto; padding-block: .375rem 1rem;
+}
+.ledger .rail-group + .rail-group { margin-block-start: .375rem; padding-block-start: .375rem; border-block-start: 1px solid var(--rule); }
+.ledger .rail-link {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
+  padding: .5rem .25rem; color: var(--ink-2); text-decoration: none; font-size: 11.5px; line-height: 1.3;
+  border-inline-start: 3px solid transparent;
+}
+.ledger .rail-link:hover { background: var(--stone); color: var(--ink); }
+.ledger .rail-link[aria-current] { background: var(--ink); color: #fff; border-inline-start-color: var(--act); font-weight: 700; }
+.ledger .rail-link svg { width: 20px; height: 20px; }
+.ledger .workspace { margin-inline-start: 5.25rem; padding: .875rem 1rem 2.5rem; }
+.ledger .workspace > .sheet-width { max-width: 1480px; margin-inline: auto; }
+@media (max-width: 991.98px) {
+  .ledger .rail-toggle { display: inline-flex; }
+  .ledger .rail { transform: translateX(100%); transition: transform .15s ease; box-shadow: -8px 0 24px #0b214733; width: 12rem; }
+  .ledger .rail-open .rail, .ledger.rail-open .rail { transform: none; }
+  .ledger .rail-link { flex-direction: row; justify-content: flex-start; gap: .625rem; padding-inline: .875rem; text-align: start; }
+  .ledger .workspace { margin-inline-start: 0; padding-inline: .5rem; }
+  .ledger .shell-brand { width: 6.5rem; }
+  .ledger .shell-user b { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ledger .rail { transition: none; } }
+
+/* ---------- Page header ---------- */
+.ledger .page-header { margin: 0 0 .625rem; padding-block-end: .5rem; border-block-end: 1px solid var(--rule); }
+.ledger .page-title { font-size: 1.2rem; margin: 0; }
+.ledger .breadcrumb { font-size: 11.5px; margin: 0 0 1px; --tblr-breadcrumb-divider-color: var(--ink-3); }
+.ledger .breadcrumb a { color: var(--ink-3); text-decoration: none; }
+.ledger .breadcrumb a:hover { color: var(--ink); text-decoration: underline; }
+.ledger .page-header .text-secondary { font-size: 12.5px; }
+
+/* ---------- Sheets (cards) ---------- */
+.ledger .card {
+  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: none;
+}
+.ledger .card-header {
+  background: transparent; border-block-end: 1px solid var(--rule); min-height: 0; padding: .5rem .75rem;
+}
+.ledger .card-title { font-size: 13.5px; font-weight: 700; margin: 0; color: var(--ink); }
+.ledger .card-footer { background: #f2f2ee; border-block-start: 1px solid var(--rule); padding: .4rem .75rem; }
+.ledger .card-body { padding: .75rem; }
+
+/* ---------- Ledger tables ---------- */
+.ledger .table { --tblr-table-bg: transparent; font-size: 13px; margin: 0; color: var(--ink); }
+.ledger .table > :not(caption) > * > * { border-bottom: 1px solid var(--rule-soft); box-shadow: none; background: transparent; }
+.ledger .table thead th {
+  background: #f2f2ee; color: var(--ink); font-size: 12px; font-weight: 700; text-transform: none;
+  border-block-end: 2px solid var(--ink); white-space: nowrap;
+}
+.ledger .table tbody tr:nth-child(even) { background: transparent; }
+.ledger .table tbody tr:nth-child(5n) > * { border-block-end-color: var(--rule); }
+.ledger .table tbody tr:hover { background: #fff3ec; }
+.ledger .table tbody tr:has([aria-selected="true"], :checked) { background: #ffe9dc; }
+.ledger .table tfoot td, .ledger .table tfoot th {
+  font-weight: 700; background: #f7f3e8; border-block-start: 1px solid var(--brass);
+  border-block-end: 3px double var(--brass); color: var(--ink);
+}
+.ledger .table a { color: var(--act-ink); text-decoration: none; font-weight: 500; }
+.ledger .table a:hover { text-decoration: underline; }
+.ledger .table-responsive { background: var(--paper); }
+
+/* ---------- Buttons ---------- */
+.ledger .btn {
+  --tblr-btn-border-radius: var(--r); border-radius: var(--r); box-shadow: none; font-weight: 500;
+  font-size: 13px; min-height: 30px; padding: .125rem .75rem;
+}
+.ledger .btn-primary {
+  --tblr-btn-bg: var(--act); --tblr-btn-border-color: var(--act); --tblr-btn-color: #fff;
+  --tblr-btn-hover-bg: #e64a10; --tblr-btn-hover-border-color: #e64a10; --tblr-btn-hover-color: #fff;
+  --tblr-btn-active-bg: #c93f0b; --tblr-btn-active-border-color: #c93f0b; --tblr-btn-active-color: #fff;
+  --tblr-btn-disabled-bg: var(--act); --tblr-btn-disabled-color: #fff;
+  background: var(--act); border-color: var(--act); color: #fff; font-weight: 700;
+}
+.ledger .btn-outline-secondary { background: var(--paper); border: 1px solid var(--ink-3); color: var(--ink); }
+.ledger .btn-outline-secondary:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ledger .btn-ghost-secondary { color: var(--ink-2); border: 1px solid transparent; }
+.ledger .btn-ghost-secondary:hover { background: var(--stone-2); color: var(--ink); }
+.ledger .btn-danger { --tblr-btn-bg: var(--minus); --tblr-btn-border-color: var(--minus); }
+.ledger .btn-icon { min-width: 28px; padding: 2px; }
+
+/* ---------- Forms ---------- */
+.ledger .form-label { font-size: 12px; font-weight: 500; color: var(--ink-2); margin-bottom: 2px; }
+.ledger .form-label.required::after { color: var(--act); }
+.ledger .form-control, .ledger .form-select {
+  border: 1px solid var(--rule); border-radius: var(--r); background-color: #fff; color: var(--ink);
+  min-height: 32px; font-size: 13.5px; box-shadow: none;
+}
+.ledger .form-control:hover, .ledger .form-select:hover { border-color: var(--ink-3); }
+.ledger .form-control:focus, .ledger .form-select:focus {
+  border-color: var(--ink); box-shadow: 0 0 0 2px #0b214733; outline: none;
+}
+.ledger .form-control.is-invalid, .ledger .form-select.is-invalid { border-color: var(--minus); }
+.ledger .invalid-feedback, .ledger .form-hint { font-size: 11.5px; }
+.ledger .invalid-feedback { color: var(--minus); }
+.ledger fieldset.card { background: var(--paper); }
+.ledger fieldset legend.card-title { font-size: 13px; padding-inline: .25rem; float: none; width: auto; }
+.ledger .form-selectgroup-label { border-radius: var(--r); border-color: var(--rule); background: #fff; font-size: 12.5px; padding: .125rem .625rem; }
+.ledger .form-selectgroup-input:checked + .form-selectgroup-label { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ledger :focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+
+/* ---------- Status tags ---------- */
+.ledger .badge {
+  border-radius: 2px; font-size: 11.5px; font-weight: 500; padding: .0625rem .4rem .0625rem .4rem; text-transform: none;
+  border: 1px solid currentColor; background: transparent !important; display: inline-flex; align-items: center; gap: .3rem;
+}
+.ledger .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ledger .badge.bg-green-lt { color: var(--plus); }
+.ledger .badge.bg-red-lt { color: var(--minus); }
+.ledger .badge.bg-yellow-lt { color: var(--wait); }
+.ledger .badge.bg-secondary-lt, .ledger .badge.bg-azure-lt { color: var(--ink-3); }
+
+/* ---------- Alerts, empty, dropdowns, pagination ---------- */
+.ledger .alert { border-radius: var(--r); border: 1px solid var(--rule); border-inline-start-width: 4px; padding: .4rem .75rem; margin-block: .5rem; background: var(--paper); font-size: 13px; }
+.ledger .alert-danger { border-inline-start-color: var(--minus); color: var(--minus); }
+.ledger .alert-success { border-inline-start-color: var(--plus); color: var(--plus); }
+.ledger .empty { padding-block: 1.25rem; }
+.ledger .empty-icon { color: var(--ink-3); margin-bottom: .25rem; }
+.ledger .empty-title { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.ledger .dropdown-menu { border: 1px solid var(--ink); border-radius: var(--r); box-shadow: 0 6px 18px #0b21472e; }
+.ledger .page-link { border-radius: var(--r); font-size: 12.5px; color: var(--ink); }
+.ledger .page-item.active .page-link { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ledger .avatar { border-radius: 2px; background: var(--stone-2); color: var(--ink); font-weight: 700; }
+.ledger .progress { border-radius: 1px; background: var(--stone-2); height: 4px; }
+.ledger kbd { border-radius: 2px; background: var(--stone-2); color: var(--ink); font-size: 11px; padding: 0 .3rem; }
+.ledger .modal-content, .ledger .tabler-dialog .modal-content { border-radius: var(--r); border: 1px solid var(--ink); box-shadow: 0 12px 40px #0b214744; }
+.ledger .modal-header { border-block-end: 1px solid var(--rule); padding: .5rem .875rem; }
+.ledger .modal-title { font-size: 14px; font-weight: 700; }
+.ledger .list-group-item { border-color: var(--rule-soft); font-size: 13px; }
+
+/* ---------- Document sheets (invoice entry) ---------- */
+.ledger .document-grid .row.border-bottom { border-color: var(--ink) !important; border-bottom-width: 2px !important; color: var(--ink); font-weight: 700; font-size: 12px; }
+.ledger .document-actions {
+  background: #f7f3e8; border: 1px solid var(--brass); border-block-start-width: 3px; border-radius: var(--r);
+  box-shadow: 0 -6px 16px #0b214718;
+}
+.ledger .running-total { background: #f7f3e8; border-block-end: 3px double var(--brass); border-radius: 0; font-weight: 700; }
+
+/* ---------- Figures strip (dashboard) ---------- */
+.ledger .figures {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--paper); border: 1px solid var(--rule); border-block-start: 3px solid var(--ink); border-radius: var(--r);
+}
+.ledger .figure { padding: .625rem .875rem .75rem; border-inline-start: 1px solid var(--rule); }
+.ledger .figure:first-child { border-inline-start: 0; }
+.ledger .figure-name { font-size: 12px; color: var(--ink-3); font-weight: 500; display: flex; gap: .375rem; align-items: center; }
+.ledger .figure-value { font-size: 1.35rem; font-weight: 700; line-height: 1.25; margin-block: .125rem; }
+.ledger .figure-value small { font-size: 11.5px; color: var(--ink-3); font-weight: 500; margin-inline-start: .375rem; }
+.ledger .figure-change { font-size: 11.5px; font-weight: 500; }
+.ledger .figure-change.up { color: var(--plus); }
+.ledger .figure-change.down { color: var(--minus); }
+.ledger .figure-change.flat { color: var(--ink-3); }
+.ledger .figure-total { border-block-end: 3px double var(--brass); display: inline-block; }
+@media (max-width: 767.98px) {
+  .ledger .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger .figure:nth-child(3) { border-inline-start: 0; }
+  .ledger .figure:nth-child(n+3) { border-block-start: 1px solid var(--rule); }
+}
+
+/* ---------- Login ---------- */
+.ledger.login-page { display: grid; place-items: center; padding: 1.5rem; background: var(--ink); }
+.ledger .login-sheet { width: min(26rem, 100%); background: var(--paper); border-radius: var(--r); border-block-start: 4px solid var(--act); padding: 1.5rem 1.5rem 1.25rem; }
+.ledger .login-sheet h1 { font-size: 1.15rem; margin: 0 0 .25rem; }
+.ledger .login-sheet p.lead-in { color: var(--ink-3); margin-block-end: 1rem; font-size: 12.5px; }
+.ledger .login-sheet .brand-plate { display: block; background: var(--ink); padding: .625rem .75rem; margin: -.5rem -.5rem 1rem; border-radius: var(--r); }
+.ledger .login-sheet .brand-plate img { width: 10rem; height: auto; }
+.ledger .login-sheet .field { margin-block-end: .875rem; }
+
+/* ---------- Print stays plain ---------- */
+@media print {
+  .ledger { background: #fff; }
+  .ledger .shell-bar, .ledger .rail { display: none !important; }
+  .ledger .workspace { margin: 0; padding: 0; }
+}
+.trial-banner { background: #fff2cc; color: #432a00; font-size: 12px; padding: .25rem 1rem; }

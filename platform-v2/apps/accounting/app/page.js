@@ -45,14 +45,17 @@ function Login({ onLogin }) {
       setMessage(error.status === 401 ? 'اطلاعات ورود صحیح نیست.' : error.message)
     } finally { setBusy(false) }
   }
-  return <main className="page page-center tabler-accounting"><div className="container container-tight py-4"><div className="text-center mb-4"><span className="navbar-brand brand-plate"><BrandLogo/></span></div><form className="card card-md login-form" onSubmit={submit}><div className="card-body"><h1 className="h2 text-center mb-4">ورود به حسابداری سنگ</h1>
+  return <main className="page tabler-accounting ledger login-page"><form className="login-sheet" onSubmit={submit}>
+    <span className="brand-plate"><BrandLogo/></span>
+    <h1>ورود به حسابداری سنگ</h1>
+    <p className="lead-in">با ایمیل و گذرواژهٔ خود وارد شوید.</p>
     <Field label="نوع ورود"><select name="portal"><option value="accountant">حسابدار یا مشاهده‌گر</option>
       {process.env.NEXT_PUBLIC_REMOTE_TRIAL !== '1' && <option value="admin">مدیر</option>}
     </select></Field>
     <Field label="ایمیل"><input name="email" type="email" dir="ltr" autoComplete="username" required /></Field>
     <Field label="گذرواژه"><input name="password" dir="ltr" type="password" autoComplete="current-password" required /></Field>
-    <Toast message={message} error /><div className="form-footer"><button className="btn btn-primary w-100" disabled={busy}>ورود</button></div>
-  </div></form></div></main>
+    <Toast message={message} error /><button className="btn btn-primary w-100 mt-2" disabled={busy}>ورود</button>
+  </form></main>
 }
 
 function EditParty({ record, onClose, onSaved }) {
@@ -203,7 +206,6 @@ export default function Accounting() {
   const [error,setError] = useState('')
   const [current,setCurrent] = useState('home')
   const [menu,setMenu] = useState(false)
-  const [rail,setRail] = useState(false)
   useEffect(() => {
     request('/auth/me').then(({data}) => setUser(data)).catch(() => setUser(null))
     function route(event) {
@@ -236,61 +238,41 @@ export default function Accounting() {
   const screen = permitted.flatMap(([,links]) => links).find(([id]) => id === requested)
   const active = screen?.[0] ?? (user.role === 'viewer' ? 'statements' : 'home')
   const Component = sections[active]
-  return <main className={'page tabler-accounting' + (rail ? ' nav-compact' : '')}>
-    <aside className="navbar navbar-vertical navbar-expand-lg navbar-dark brand-sidebar" data-bs-theme="dark">
-      <div className="container-fluid">
-        <button className="navbar-toggler" type="button" aria-label="بازکردن منو" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}><span className="navbar-toggler-icon"/></button>
-        <a href="#home" className="navbar-brand" onClick={() => setMenu(false)}><BrandLogo/></a>
-        <nav className={'collapse navbar-collapse' + (menu ? ' show' : '')} id="accounting-navigation" aria-label="منوی حسابداری">
-          {permitted.filter(([,links]) => links.length).map(([label,links]) =>
-            <div className="w-100 mb-3" key={label}>
-              <div className="nav-group-label small text-white-50 px-2 py-1">{label}</div>
-              <ul className="navbar-nav">{links.map(([id,title,icon]) =>
-                <li className={'nav-item' + (id === active ? ' active' : '')} key={id}>
-                  <a title={title} aria-label={title} className={'nav-link' + (id === active ? ' active' : '')} href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
-                    <span className="nav-link-icon"><Icon name={icon}/></span><span className="nav-link-title">{title}</span>
-                  </a>
-                </li>)}
-              </ul>
-            </div>)}
-        </nav>
-      </div>
-    </aside>
-    <div className="page-wrapper">
-      <header className="navbar navbar-expand-md accounting-topbar d-print-none">
-        <div className="container-xl d-flex flex-nowrap gap-2">
-          <WorkspaceTools links={permitted.flatMap(([,links]) => links)} references={close => <>
-            {permitted.some(([,links]) => links.some(([id]) => id === 'sales')) &&
-              <QuickReference name="global_sale" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => {
-                if (id) {location.hash = 'sales/' + id;close()}
-              }}/>}
-            {permitted.some(([,links]) => links.some(([id]) => id === 'parties')) &&
-              <QuickReference name="global_party" label="یافتن طرف‌حساب" lookup={{kind:'statement-party'}} onPick={id => {
-                if (id) {location.hash = 'parties/' + id;close()}
-              }}/>}
-          </>
-          }>
-            <button type="button" className="btn btn-sm d-none d-lg-inline-flex" aria-label="تغییر اندازهٔ منو" aria-pressed={rail} onClick={() => setRail(!rail)}>☰</button>
-          </WorkspaceTools>
-          <div className="d-flex align-items-center gap-2 ms-auto">
-            <span className="avatar avatar-sm bg-primary-lt text-dark">{userRoles[user.role]?.[0]}</span>
-            <span className="d-none d-md-inline">{userRoles[user.role]}</span><Button icon="exit" onClick={logout}>خروج</Button>
-          </div>
+  return <main className={'page tabler-accounting ledger' + (menu ? ' rail-open' : '')}>
+    <header className="shell-bar d-print-none">
+      <button type="button" className="btn rail-toggle" aria-label="منوی صفحه‌ها" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}>☰</button>
+      <a href="#home" className="shell-brand" aria-label="نمای کلی"><BrandLogo/></a>
+      <WorkspaceTools links={permitted.flatMap(([,links]) => links)} references={close => <>
+        {permitted.some(([,links]) => links.some(([id]) => id === 'sales')) &&
+          <QuickReference name="global_sale" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => {
+            if (id) {location.hash = 'sales/' + id;close()}
+          }}/>}
+        {permitted.some(([,links]) => links.some(([id]) => id === 'parties')) &&
+          <QuickReference name="global_party" label="یافتن طرف‌حساب" lookup={{kind:'statement-party'}} onPick={id => {
+            if (id) {location.hash = 'parties/' + id;close()}
+          }}/>}
+      </>}/>
+      <div className="shell-user"><b>{userRoles[user.role]}</b><Button icon="exit" onClick={logout}>خروج</Button></div>
+    </header>
+    <nav className="rail d-print-none" id="accounting-navigation" aria-label="منوی حسابداری">
+      {permitted.filter(([,links]) => links.length).map(([label,links]) =>
+        <div className="rail-group" key={label} role="group" aria-label={label}>
+          {links.map(([id,title,icon]) =>
+            <a key={id} className="rail-link" href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
+              <Icon name={icon}/><span>{title}</span>
+            </a>)}
+        </div>)}
+    </nav>
+    <div className="workspace"><div className="sheet-width">
+      <Toast message={error} error/>
+      {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
+      {Component && <>
+        {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
+        <div id={['reports','statements'].includes(active) ? undefined : active}>
+          <Component key={current} permissions={user.permissions} statements={active === 'statements'}
+            admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'} initialId={current.match(/^(?:sales|parties)\/(\d+)$/)?.[1]}/>
         </div>
-      </header>
-      <div className="page-body">
-        <div className="container-xl">
-          <Toast message={error} error/>
-          {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
-          {Component && <>
-            {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
-            <div id={['reports','statements'].includes(active) ? undefined : active}>
-              <Component key={current} permissions={user.permissions} statements={active === 'statements'}
-                admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'} initialId={current.match(/^(?:sales|parties)\/(\d+)$/)?.[1]}/>
-            </div>
-          </>}
-        </div>
-      </div>
-    </div>
+      </>}
+    </div></div>
   </main>
 }

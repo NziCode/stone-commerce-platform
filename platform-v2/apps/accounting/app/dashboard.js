@@ -160,7 +160,7 @@ export default function Dashboard({ operational }) {
     </PageHeader>
     {error ? <State kind="error">دریافت گزارش‌ها انجام نشد. <Button onClick={() => {setError(false);setRetry(retry+1)}}>تلاش دوباره</Button></State>
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
-      <div className="row row-deck row-cards mb-3">
+      <div className="figures mb-2">
         {titles.map((title,index) => {
           const totals = results.snapshots[index].totals
           const primary = totals.find(row => row.currency === currency)
@@ -168,17 +168,15 @@ export default function Dashboard({ operational }) {
           const previous = BigInt(results.previous[index]?.totals.find(row => row.currency === currency)?.balance_minor ?? '0')
           const count = totals.reduce((sum,row) => sum + BigInt(row.item_count ?? '0'),0n)
           const issued = totals.filter(row => row.direction === 'issued').reduce((sum,row) => sum + BigInt(row.item_count),0n)
-          const issuedShare = Number(issued * 100n / (count || 1n))
-          return <div className="col-6 col-lg-3" key={title}><StatCard title={title} icon={icons[index]}
-            value={index === 3 ? digits(count) : money(value,currency)} unit={index === 3 ? 'فقره' : currencies[currency]}>
-            {index === 3 ? <><span className="badge rounded-pill bg-yellow-lt mb-2">{digits(issued)} صادره از {digits(count)}</span>
-              {count > 0n && <div className="progress progress-sm" role="progressbar" aria-label="سهم چک صادره" aria-valuenow={issuedShare}>
-                <div className="progress-bar bg-warning" style={{width: issuedShare + '%'}}/>
-              </div>}</> :
-              <span className={'badge rounded-pill ' + (value === previous ? 'bg-secondary-lt' : value > previous ? 'bg-green-lt' : 'bg-red-lt')}>
-                {value === previous ? 'ثابت' : value > previous ? 'افزایش' : 'کاهش'} از ابتدای ماه
-              </span>}
-          </StatCard></div>
+          return <div className="figure" key={title}>
+            <div className="figure-name"><Icon name={icons[index]}/>{title}</div>
+            <div className="figure-value"><bdi className="figure-total">{index === 3 ? digits(count) : money(value,currency)}</bdi>
+              <small>{index === 3 ? 'فقره' : currencies[currency]}</small></div>
+            {index === 3
+              ? <div className="figure-change flat">{digits(issued)} صادره از {digits(count)}</div>
+              : <div className={'figure-change ' + (value === previous ? 'flat' : value > previous ? 'up' : 'down')}>
+                {value === previous ? 'بدون تغییر' : value > previous ? 'افزایش' : 'کاهش'} نسبت به ابتدای ماه</div>}
+          </div>
         })}
       </div>
       <div className="row row-cards mb-3">
