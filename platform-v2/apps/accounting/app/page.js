@@ -45,17 +45,20 @@ function Login({ onLogin }) {
       setMessage(error.status === 401 ? 'اطلاعات ورود صحیح نیست.' : error.message)
     } finally { setBusy(false) }
   }
-  return <main className="page tabler-accounting ledger login-page"><form className="login-sheet" onSubmit={submit}>
-    <span className="brand-plate"><BrandLogo/></span>
-    <h1>ورود به حسابداری سنگ</h1>
-    <p className="lead-in">با ایمیل و گذرواژهٔ خود وارد شوید.</p>
-    <Field label="نوع ورود"><select name="portal"><option value="accountant">حسابدار یا مشاهده‌گر</option>
-      {process.env.NEXT_PUBLIC_REMOTE_TRIAL !== '1' && <option value="admin">مدیر</option>}
-    </select></Field>
-    <Field label="ایمیل"><input name="email" type="email" dir="ltr" autoComplete="username" required /></Field>
-    <Field label="گذرواژه"><input name="password" dir="ltr" type="password" autoComplete="current-password" required /></Field>
-    <Toast message={message} error /><button className="btn btn-primary w-100 mt-2" disabled={busy}>ورود</button>
-  </form></main>
+  return <main className="page tabler-accounting ledger login-page">
+    <aside className="login-brand"><span className="brand-plate"><BrandLogo/></span>
+      <p>حسابداری سنگ<small>فروش، خرید، دفترکل و چک‌ها در یک نگاه</small></p></aside>
+    <form className="login-sheet" onSubmit={submit}>
+      <h1>ورود به حسابداری</h1>
+      <p className="lead-in">با ایمیل و گذرواژهٔ خود وارد شوید.</p>
+      <Field label="نوع ورود"><select name="portal"><option value="accountant">حسابدار یا مشاهده‌گر</option>
+        {process.env.NEXT_PUBLIC_REMOTE_TRIAL !== '1' && <option value="admin">مدیر</option>}
+      </select></Field>
+      <Field label="ایمیل"><input name="email" type="email" dir="ltr" autoComplete="username" required /></Field>
+      <Field label="گذرواژه"><input name="password" dir="ltr" type="password" autoComplete="current-password" required /></Field>
+      <Toast message={message} error /><button className="btn btn-primary w-100 mt-2" disabled={busy}>ورود</button>
+    </form>
+  </main>
 }
 
 function EditParty({ record, onClose, onSaved }) {
