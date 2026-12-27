@@ -326,3 +326,61 @@
   .ledger .rail::-webkit-scrollbar { display: none; }
   .ledger .rail-link { padding: .5rem .5rem; gap: .3rem; }
 }
+
+/* ==========================================================================
+   Sidebar workspace (Mercury-shaped): vertical nav with group labels, a wide
+   centred content column, welcome row + quick-action chips, balance card
+   beside an accounts card, then the work queue (Ramp), exceptions and the feed.
+   ========================================================================== */
+@media (min-width: 992px) {
+  .ledger .rail {
+    position: fixed; inset-block: 47px 0; inset-inline: auto; inset-inline-start: 0; width: 13.5rem;
+    display: block; overflow-y: auto; overflow-x: hidden; padding: .625rem .5rem 1rem;
+    background: #f6f7fa; border-inline-end: 1px solid var(--rule); border-block-end: 0;
+  }
+  .ledger .rail-group { display: block; }
+  .ledger .rail-group + .rail-group { margin: .5rem 0 0; padding: .5rem 0 0; border-inline-start: 0; border-block-start: 1px solid var(--rule); }
+  .ledger .rail-label { display: block; font-size: 11px; color: var(--ink-3); padding: .25rem .625rem; }
+  .ledger .rail-link {
+    flex-direction: row; justify-content: flex-start; gap: .625rem; padding: .4375rem .625rem; font-size: 13px;
+    border-radius: 5px; border: 0; margin-block-end: 1px; text-align: start; white-space: nowrap;
+  }
+  .ledger .rail-link svg { width: 17px; height: 17px; }
+  .ledger .rail-link:hover { background: #e9ebf1; }
+  .ledger .rail-link[aria-current] { background: #e4e7ee; color: var(--ink); font-weight: 700; border: 0; box-shadow: inset 3px 0 0 var(--act); }
+  .ledger .workspace { margin-inline-start: 13.5rem; padding: 1rem 1.5rem 3rem; }
+  .ledger .workspace > .sheet-width { max-width: 1040px; }
+}
+
+.ledger .home-welcome { font-size: 1.5rem; font-weight: 800; margin: .25rem 0 .75rem; }
+.ledger .chip-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
+.ledger .chip-btn {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .1875rem .875rem; border-radius: 999px;
+  border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font-size: 12.5px; text-decoration: none;
+}
+.ledger .chip-btn:hover { border-color: var(--ink); }
+.ledger .chip-btn.primary { background: var(--act); border-color: var(--act); color: #fff; font-weight: 700; }
+.ledger .chip-btn svg { width: 14px; height: 14px; }
+.ledger .home-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; margin-block-end: 1rem; }
+@media (max-width: 991.98px) { .ledger .home-grid { grid-template-columns: 1fr; } }
+.ledger .home-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 1rem; }
+.ledger .home-card h2 { font-size: 12.5px; font-weight: 500; color: var(--ink-3); margin: 0 0 .25rem; display: flex; justify-content: space-between; align-items: center; }
+.ledger .home-card h2 select { width: auto; min-height: 26px; padding-block: 0; font-size: 12px; }
+.ledger .home-big { font-size: 1.9rem; font-weight: 800; line-height: 1.3; }
+.ledger .home-big small { font-size: 13px; color: var(--ink-3); font-weight: 500; margin-inline-start: .375rem; }
+.ledger .home-delta { font-size: 12px; font-weight: 500; margin-block-end: .5rem; }
+.ledger .home-delta.up { color: var(--plus); } .ledger .home-delta.down { color: var(--minus); } .ledger .home-delta.flat { color: var(--ink-3); }
+.ledger .acct-row { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .5rem 0; border-block-end: 1px solid var(--rule-soft); }
+.ledger .acct-row:last-child { border-block-end: 0; }
+.ledger .acct-row small { display: block; color: var(--ink-3); font-size: 11.5px; }
+.ledger .home-section { display: flex; justify-content: space-between; align-items: baseline; margin: 1.25rem 0 .5rem; font-weight: 700; }
+.ledger .home-section span { font-weight: 400; color: var(--ink-3); font-size: 12px; }
+.ledger .queue-row {
+  display: grid; grid-template-columns: 12px 1fr auto; gap: .75rem; align-items: center;
+  padding: .625rem .75rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); margin-block-end: .375rem;
+}
+.ledger .queue-row small { display: block; color: var(--ink-3); }
+.ledger .q-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--act-ink); }
+.ledger .q-dot.wait { background: var(--wait); } .ledger .q-dot.ok { background: var(--plus); }
+.ledger .exception-row { border: 1px solid #f0c9c3; background: #fff7f6; border-radius: 8px; padding: .5rem .75rem; margin-block-end: .375rem; display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+.ledger .all-clear { color: var(--plus); padding: .5rem 0; }

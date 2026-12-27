@@ -256,7 +256,7 @@ export default function Accounting() {
     </header>
     <nav className="rail d-print-none" id="accounting-navigation" aria-label="منوی حسابداری">
       {permitted.filter(([,links]) => links.length).map(([label,links]) =>
-        <div className="rail-group" key={label} role="group" aria-label={label}>
+        <div className="rail-group" key={label} role="group" aria-label={label}><span className="rail-label">{label}</span>
           {links.map(([id,title,icon]) =>
             <a key={id} className="rail-link" href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
               <Icon name={icon}/><span>{title}</span>

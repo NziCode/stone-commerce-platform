@@ -1,14 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Button, Icon, PageHeader, StatCard, State } from '../../../packages/ui/accounting'
+import { Badge, Button, Icon, State } from '../../../packages/ui/accounting'
 import { EmptyState } from '../../../packages/ui/controls'
 import { currencies, date, digits, money, moneyWithUnit } from '../../../packages/ui/values'
 import { request } from '../lib/api'
 
 const snapshotNames = ['liquidity','receivables','payables']
-const titles = ['نقدینگی','مطالبات','بدهی‌ها','چک‌های آتی']
-const icons = ['bank','up','down','calendar']
 const jalali = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
   timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit',
 })
@@ -63,32 +61,6 @@ function CashChart({ flows, currency }) {
     {failure && <State kind="error">رسم نمودار انجام نشد.</State>}</>
 }
 
-function BalanceDonut({ assets, liabilities, currency }) {
-  const node = useRef(null)
-  const total = assets + liabilities
-  useEffect(() => {
-    if (!total) return
-    let cancelled = false
-    let chart
-    const host = node.current
-    const data = [assets, liabilities]
-    import('apexcharts').then(({default:ApexCharts}) => {
-      if (cancelled) return
-      chart = new ApexCharts(host, {
-        chart:{type:'donut',height:180,fontFamily:'Vazirmatn',animations:{enabled:false}},
-        colors:['#0b2147','#c9972f'], labels:['مطالبات','بدهی‌ها'],
-        series:data.map(value => Number(value * 10000n / total)),
-        stroke:{colors:['#ffffff'],width:2}, dataLabels:{enabled:false},
-        legend:{position:'bottom'}, tooltip:{y:{formatter:(_, {seriesIndex}) => moneyWithUnit(data[seriesIndex],currency)}},
-      })
-      return chart.render()
-    }).catch(() => {})
-    return () => { cancelled = true; chart?.destroy() }
-  },[assets,liabilities,total,currency])
-  return total ? <div className="overflow-hidden" role="img" aria-label="نسبت ماندهٔ مثبت مطالبات و بدهی‌ها" ref={node}/> :
-    <EmptyState>ماندهٔ مثبت ثبت نشده است.</EmptyState>
-}
-
 async function topDebtors(currency, signal) {
   const target = '/party-statements/balances?side=debit&currency=' + currency
   const get = page => request(target + '&page=' + page,{signal}).then(result => result.data.page)
@@ -105,12 +77,12 @@ async function topDebtors(currency, signal) {
 }
 
 function Positions({ title, data }) {
-  return <div className="col-md-6"><section className="card h-100">
+  return <div><section className="card h-100">
     <div className="card-header"><h2 className="card-title">{title}</h2></div>
     <div className="table-responsive"><table className="table table-sm table-vcenter card-table">
-      <thead><tr><th>طرف‌حساب یا سرفصل</th><th>مانده</th></tr></thead>
+      <thead><tr><th>طرف‌حساب یا سرفصل</th><th className="num">مانده</th></tr></thead>
       <tbody>{data.page.data.slice(0,5).map((row,index) => <tr key={index}><td>{row.party || row.account}</td>
-        <td><bdi>{moneyWithUnit(row.balance_minor,row.currency)}</bdi></td></tr>)}</tbody>
+        <td className="num"><bdi>{moneyWithUnit(row.balance_minor,row.currency)}</bdi></td></tr>)}</tbody>
     </table></div>
     {!data.page.data.length && <EmptyState>مانده‌ای ثبت نشده است.</EmptyState>}
   </section></div>
@@ -151,67 +123,74 @@ export default function Dashboard({ operational }) {
     return () => controller.abort()
   },[currency,retry])
   const balance = index => BigInt(results?.snapshots[index].totals.find(row => row.currency === currency)?.balance_minor ?? '0')
-  const positive = amount => amount > 0n ? amount : 0n
+
+  const today = reportingMonths().at(-1).to
+  const cheques = results?.snapshots[3].page.data ?? []
+  const overdue = cheques.filter(row => row.due_on && row.due_on.replaceAll('/','-') < today)
+  const dueToday = cheques.filter(row => row.due_on && row.due_on.replaceAll('/','-') === today)
+  const delta = index => {
+    const value = balance(index)
+    const previous = BigInt(results?.previous[index]?.totals.find(row => row.currency === currency)?.balance_minor ?? '0')
+    return value === previous ? ['flat','بدون تغییر نسبت به ابتدای ماه'] : value > previous ? ['up','افزایش نسبت به ابتدای ماه'] : ['down','کاهش نسبت به ابتدای ماه']
+  }
+  const chips = operational
+    ? [['#sales-new','plus','فروش',true],['#purchases','plus','خرید'],['#expenses','plus','هزینه'],['#finance','bank','دفترکل و بانک'],['#cheques','calendar','چک‌ها'],['#reports','chart','گزارش‌ها']]
+    : [['#reports','chart','گزارش‌های مالی',true],['#statements','file','صورتحساب‌ها']]
 
   return <>
-    <PageHeader title="نمای کلی" description="مانده‌ها، جریان نقد و اسناد ثبت‌شده">
-      <a className="btn btn-primary" href={operational ? '#sales-new' : '#reports'}><Icon name="plus"/>
-        {operational ? 'سند فروش جدید' : 'گزارش‌های مالی'}</a>
-    </PageHeader>
+    <h1 className="home-welcome">سلام، به حسابداری سنگ خوش آمدید</h1>
+    <div className="chip-row">{chips.map(([href,icon,label,primary]) =>
+      <a key={href} href={href} className={'chip-btn' + (primary ? ' primary' : '')}><Icon name={icon}/>{label}</a>)}</div>
     {error ? <State kind="error">دریافت گزارش‌ها انجام نشد. <Button onClick={() => {setError(false);setRetry(retry+1)}}>تلاش دوباره</Button></State>
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
-      <div className="figures mb-2">
-        {titles.map((title,index) => {
-          const totals = results.snapshots[index].totals
-          const primary = totals.find(row => row.currency === currency)
-          const value = BigInt(primary?.balance_minor ?? '0')
-          const previous = BigInt(results.previous[index]?.totals.find(row => row.currency === currency)?.balance_minor ?? '0')
-          const count = totals.reduce((sum,row) => sum + BigInt(row.item_count ?? '0'),0n)
-          const issued = totals.filter(row => row.direction === 'issued').reduce((sum,row) => sum + BigInt(row.item_count),0n)
-          return <div className="figure" key={title}>
-            <div className="figure-name"><Icon name={icons[index]}/>{title}</div>
-            <div className="figure-value"><bdi className="figure-total">{index === 3 ? digits(count) : money(value,currency)}</bdi>
-              <small>{index === 3 ? 'فقره' : currencies[currency]}</small></div>
-            {index === 3
-              ? <div className="figure-change flat">{digits(issued)} صادره از {digits(count)}</div>
-              : <div className={'figure-change ' + (value === previous ? 'flat' : value > previous ? 'up' : 'down')}>
-                {value === previous ? 'بدون تغییر' : value > previous ? 'افزایش' : 'کاهش'} نسبت به ابتدای ماه</div>}
-          </div>
-        })}
+      <div className="home-grid">
+        <section className="home-card">
+          <h2>ماندهٔ نقدینگی
+            <select className="form-select" aria-label="ارز" value={currency} onChange={event => setCurrency(event.target.value)}>{Object.entries(currencies).map(([code,label]) => <option key={code} value={code}>{label}</option>)}</select>
+          </h2>
+          <div className="home-big"><bdi className="figure-total">{money(balance(0),currency)}</bdi><small>{currencies[currency]}</small></div>
+          <div className={'home-delta ' + delta(0)[0]}>{delta(0)[1]}</div>
+          <CashChart flows={results.flows} currency={currency}/>
+        </section>
+        <section className="home-card">
+          <h2>موقعیت حساب‌ها</h2>
+          {[[1,'مطالبات','از طرف‌حساب‌ها'],[2,'بدهی‌ها','به طرف‌حساب‌ها']].map(([index,name,note]) =>
+            <div className="acct-row" key={name}><div>{name}<small>{note}</small></div>
+              <div><bdi>{money(balance(index),currency)}</bdi><small className={'home-delta ' + delta(index)[0]}>{delta(index)[1]}</small></div></div>)}
+          <div className="acct-row"><div>چک‌های آتی<small>{digits(overdue.length)} گذشته · {digits(dueToday.length)} امروز</small></div>
+            <div>{digits(cheques.length)} <small>فقره</small></div></div>
+          <div className="acct-row"><div>اسناد امروز<small>ثبت‌شده در دفترکل</small></div><div>{digits(results.documents.today)}</div></div>
+        </section>
       </div>
-      <div className="row row-cards mb-3">
-        <div className="col-lg-8"><section className="card h-100">
-          <div className="card-header"><h2 className="card-title">جریان وجه نقد</h2>
-            <label className="ms-auto d-flex align-items-center gap-2"><span>ارز</span><select className="form-select" value={currency} onChange={event => setCurrency(event.target.value)}>{Object.entries(currencies).map(([code,label]) => <option key={code} value={code}>{label}</option>)}</select></label>
-          </div><div className="card-body"><CashChart flows={results.flows} currency={currency}/></div>
-        </section></div>
-        <div className="col-lg-4"><section className="card h-100">
-          <div className="card-header"><h2 className="card-title">نسبت مطالبات و بدهی‌ها</h2></div>
-          <div className="card-body"><BalanceDonut assets={positive(balance(1))} liabilities={positive(balance(2))} currency={currency}/></div>
-        </section></div>
-        <div className="col-lg-6"><section className="card h-100">
-          <div className="card-header"><h2 className="card-title">اسناد اخیر دفترکل</h2></div>
-          {results.documents.recent.length ? <div className="table-responsive"><table className="table table-sm table-vcenter card-table">
-            <thead><tr><th scope="col">شمارهٔ سند</th><th scope="col">تاریخ</th></tr></thead>
-            <tbody>{results.documents.recent.map(row => <tr key={row.journal_id}>
-              <td>{digits(row.journal_id)}</td><td><bdi>{date(row.jalali_date)}</bdi></td>
-            </tr>)}</tbody>
-          </table></div> : <EmptyState>سندی در بازهٔ گزارش وجود ندارد.</EmptyState>}
-        </section></div>
-        {debtors?.currency === currency && !debtors.error ?
-          <Positions title="پنج بدهکار با بیشترین مانده" data={{page:{data:debtors.rows}}}/> :
-          <div className="col-md-6"><State kind={debtors?.error ? 'error' : 'loading'}>{debtors?.error ? 'دریافت فهرست بدهکاران انجام نشد.' : 'در حال دریافت فهرست بدهکاران…'}</State></div>}
+
+      <div className="home-section">نیازمند اقدام <span>فقط آنچه توجه شما را می‌خواهد</span></div>
+      {dueToday.length > 0 && <div className="queue-row"><i className="q-dot"/><div>{digits(dueToday.length)} چک امروز سررسید می‌شود
+        <small>برای وصول یا پرداخت بررسی کنید</small></div><a className="btn btn-primary" href="#cheques">بررسی چک‌ها</a></div>}
+      {debtors?.currency === currency && !debtors.error && debtors.rows.length > 0 && <div className="queue-row"><i className="q-dot wait"/>
+        <div>بیشترین مانده‌ی بدهکار: {debtors.rows[0].party || debtors.rows[0].account}
+          <small><bdi>{moneyWithUnit(debtors.rows[0].balance_minor,debtors.rows[0].currency)}</bdi></small></div>
+        <a className="btn" href="#statements">صورتحساب</a></div>}
+      {!dueToday.length && !overdue.length && <div className="all-clear">✓ چک سررسیدشده‌ای نیست و کار فوری باقی نمانده است.</div>}
+      {overdue.slice(0,3).map(row => <div className="exception-row" key={row.id}>
+        <span>چک {row.party} از سررسید <bdi>{date(row.due_on)}</bdi> گذشته است — <bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></span>
+        <a className="btn" href="#cheques">رسیدگی</a></div>)}
+
+      <div className="home-section">آخرین اسناد <span>دفترکل این ماه</span></div>
+      {results.documents.recent.length ? <div className="home-card p-0"><table className="table table-sm table-vcenter">
+        <thead><tr><th scope="col">شمارهٔ سند</th><th scope="col">تاریخ</th></tr></thead>
+        <tbody>{results.documents.recent.map(row => <tr key={row.journal_id}><td>{digits(row.journal_id)}</td><td><bdi>{date(row.jalali_date)}</bdi></td></tr>)}</tbody>
+      </table></div> : <EmptyState>سندی در بازهٔ گزارش وجود ندارد.</EmptyState>}
+
+      <div className="home-section">نزدیک‌ترین سررسیدها <span><a href="#cheques">مشاهده‌ی همه</a></span></div>
+      {cheques.length ? <div className="home-card p-0"><table className="table table-sm table-vcenter">
+        <thead><tr><th>طرف‌حساب</th><th>سررسید</th><th className="num">مبلغ</th><th>وضعیت</th></tr></thead>
+        <tbody>{cheques.slice(0,5).map(row => <tr key={row.id}><td>{row.party}</td><td><bdi>{date(row.due_on)}</bdi></td>
+          <td className="num"><bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></td><td><Badge status={row.status}/></td></tr>)}</tbody>
+      </table></div> : <EmptyState>چک آتی در گزارش وجود ندارد.</EmptyState>}
+      <div className="home-grid mt-3">
+        {debtors?.currency === currency && !debtors.error && <Positions title="پنج بدهکار با بیشترین مانده" data={{page:{data:debtors.rows}}}/>}
         <Positions title="ریز مطالبات" data={results.snapshots[1]}/>
-        <Positions title="ریز بدهی‌ها" data={results.snapshots[2]}/>
       </div>
-      <section className="card">
-        <div className="card-header"><h2 className="card-title">نزدیک‌ترین سررسیدها</h2></div>
-        {results.snapshots[3].page.data.length ? <div className="table-responsive">
-          <table className="table table-sm table-vcenter card-table"><thead><tr><th>طرف‌حساب</th><th>سررسید</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
-            <tbody>{results.snapshots[3].page.data.slice(0,5).map(row => <tr key={row.id}><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt" aria-hidden="true">{row.party?.[0] ?? "—"}</span>{row.party}</div></td>
-              <td><bdi>{date(row.due_on)}</bdi></td><td><bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></td><td><Badge status={row.status}/></td></tr>)}</tbody>
-          </table></div> : <EmptyState>چک آتی در گزارش وجود ندارد.</EmptyState>}
-      </section>
     </>}
   </>
 }
