@@ -17,7 +17,7 @@
                 {{-- Sidebar nav --}}
                 <div class="col-lg-3 mb-8 mb-lg-0">
                     <div class="sidebar-widget" style="padding:0;overflow:hidden">
-                        <div style="background:linear-gradient(160deg,var(--ink),var(--ink-2));padding:1.6rem 1.4rem;text-align:center">
+                        <div style="background:var(--ink);padding:1.6rem 1.4rem;text-align:center">
                             <div style="width:72px;height:72px;border-radius:50%;overflow:hidden;margin:0 auto .8rem;background:var(--stone-100)">
                                 <img src="{{ auth()->user()->avatar_url }}" style="width:100%;height:100%;object-fit:cover" alt="">
                             </div>
@@ -30,14 +30,14 @@
                                 ['route' => 'orders.index', 'icon' => '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/>', 'label' => __('messages.orders')],
                                 ['route' => 'wishlist.index', 'icon' => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>', 'label' => __('messages.wishlist')],
                             ] as $link)
-                                <a href="{{ route($link['route']) }}" style="display:flex;align-items:center;gap:.7rem;padding:.75rem 1rem;border-radius:10px;text-decoration:none;color:{{ Route::is($link['route']) ? '#fff' : 'var(--ink)' }};font-weight:600;font-size:.88rem;background:{{ Route::is($link['route']) ? 'linear-gradient(135deg,var(--brand),var(--brand-2))' : 'transparent' }};margin-bottom:.3rem">
+                                <a href="{{ route($link['route']) }}" style="display:flex;align-items:center;gap:.7rem;padding:.75rem 1rem;border-radius: 3px;text-decoration:none;color:{{ Route::is($link['route']) ? '#fff' : 'var(--ink)' }};font-weight:600;font-size:.88rem;background:{{ Route::is($link['route']) ? 'var(--ink)' : 'transparent' }};margin-bottom:.3rem">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">{!! $link['icon'] !!}</svg>
                                     {{ $link['label'] }}
                                 </a>
                             @endforeach
                             <form method="POST" action="{{ route('logout') }}" style="margin-top:.3rem">
                                 @csrf
-                                <button type="submit" style="display:flex;align-items:center;gap:.7rem;padding:.75rem 1rem;border-radius:10px;background:none;border:none;color:var(--bad);font-weight:600;font-size:.88rem;width:100%;cursor:pointer">
+                                <button type="submit" style="display:flex;align-items:center;gap:.7rem;padding:.75rem 1rem;border-radius: 3px;background:none;border:none;color:var(--bad);font-weight:600;font-size:.88rem;width:100%;cursor:pointer">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
                                     {{ __('messages.logout') }}
                                 </button>
@@ -129,7 +129,7 @@
                                         <tr style="border-bottom:1px solid var(--stone-100)">
                                             <td style="padding:.75rem 1rem;font-weight:700;color:var(--ink)">{{ $order->order_number }}</td>
                                             <td style="padding:.75rem 1rem;font-weight:600">{{ $order->formatted_total }}</td>
-                                            <td style="padding:.75rem 1rem"><span style="border-radius:999px;font-size:.68rem;font-weight:700;padding:.25rem .65rem;{{ $sc }}">{{ $order->status_label }}</span></td>
+                                            <td style="padding:.75rem 1rem"><span style="border-radius: 3px;font-size:.68rem;font-weight:700;padding:.25rem .65rem;{{ $sc }}">{{ $order->status_label }}</span></td>
                                             <td style="padding:.75rem 1rem"><a href="{{ route('orders.show', $order) }}" class="mt-btn mt-btn-outline mt-btn-sm">{{ __('messages.view') ?? 'View' }}</a></td>
                                         </tr>
                                     @endforeach

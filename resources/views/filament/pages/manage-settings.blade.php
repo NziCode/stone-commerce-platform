@@ -18,10 +18,10 @@ $tabs = [
 <div x-data="{ tab: '{{ $activeTab }}' }">
 
 {{-- Tab nav --}}
-<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.5rem;background:#fff;border-radius:14px;padding:.55rem;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 20px -14px rgba(11,33,71,.15);border:1px solid rgba(11,33,71,.06)">
+<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.5rem;background:#fff;border-radius:3px;padding:.55rem;border:1px solid rgba(11,33,71,.06)">
     @foreach($tabs as $t)
         <button type="button" @click="tab = '{{ $t['key'] }}'"
-                :style="'display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;border-radius:9px;border:none;cursor:pointer;font-size:.83rem;font-weight:600;font-family:inherit;transition:all .15s;' + (tab === '{{ $t['key'] }}' ? 'background:linear-gradient(135deg,#ff5a1f,#ff8a3d);color:#fff;box-shadow:0 6px 14px -6px rgba(255,90,31,.5)' : 'color:#6b7280;background:transparent')">
+                :style="'display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;border-radius:3px;border:none;cursor:pointer;font-size:.83rem;font-weight:600;font-family:inherit;transition:all .15s;' + (tab === '{{ $t['key'] }}' ? 'background:#0b2147;color:#fff;box-shadow:inset 0 -3px 0 #ff5a1f' : 'color:#6b7280;background:transparent')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="{{ $t['icon'] }}"/></svg>
             {{ $t['label'] }}
         </button>
@@ -31,7 +31,7 @@ $tabs = [
 @php
 $inputClass = "fi-input block w-full border-gray-300 rounded-lg shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm";
 $labelStyle = "display:block;font-size:.8rem;font-weight:600;color:#374151;margin-bottom:.3rem";
-$sectionStyle = "background:#fff;border-radius:12px;border:1px solid rgba(11,33,71,.07);padding:1.4rem 1.6rem;margin-bottom:1.2rem;box-shadow:0 1px 3px rgba(0,0,0,.04)";
+$sectionStyle = "background:#fff;border-radius:3px;border:1px solid rgba(11,33,71,.07);padding:1.4rem 1.6rem;margin-bottom:1.2rem;box-shadow:none";
 $gridStyle = "display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;";
 
 // A closure, not a named function — this file can render more than once per
@@ -72,7 +72,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
                 <input type="text" wire:model.defer="site_logo" class="{{ $inputClass }}" placeholder="assets/images/brand-en/logo.png">
                 {!! $fieldHelp('site_logo_help') !!}
                 @if($site_logo)
-                    <div style="margin-top:.5rem;padding:.6rem;background:#0b2147;border-radius:8px;display:inline-block">
+                    <div style="margin-top:.5rem;padding:.6rem;background:#0b2147;border-radius:3px;display:inline-block">
                         <img src="{{ asset($site_logo) }}" alt="" style="max-height:34px;display:block">
                     </div>
                 @endif
@@ -315,7 +315,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
         <p style="font-size:.72rem;color:#9ca3af;margin:.5rem 0 0;line-height:1.7">{{ __('admin.notify_bot_help') }}</p>
         <div style="margin-top:1rem">
             <button type="button" wire:click="sendTestNotification"
-                    style="display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-size:.8rem;font-weight:600;font-family:inherit;color:#374151">
+                    style="display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:3px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-size:.8rem;font-weight:600;font-family:inherit;color:#374151">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
                 {{ __('admin.notify_test_button') }}
             </button>

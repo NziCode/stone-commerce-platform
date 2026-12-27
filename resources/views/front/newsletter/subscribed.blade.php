@@ -11,7 +11,7 @@
         <div class="mt-container">
             <div style="max-width:520px;margin:0 auto;text-align:center;padding:2rem 1rem">
 
-                <div style="width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:flex;align-items:center;justify-content:center;margin:0 auto 1.6rem;box-shadow:0 16px 32px -12px rgba(255,90,31,.5)">
+                <div style="width:88px;height:88px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;margin:0 auto 1.6rem;box-shadow:0 16px 32px -12px rgba(255,90,31,.5)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" width="40" height="40">
                         <rect x="2" y="4" width="20" height="16" rx="2"/>
                         <path d="m22 6-10 7L2 6"/>

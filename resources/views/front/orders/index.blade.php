@@ -41,10 +41,10 @@
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle;font-size:.84rem;color:var(--stone-500)">{{ $order->created_at->format('Y/m/d') }}</td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle;font-weight:700">{{ $order->formatted_total }}</td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle">
-                                        <span style="display:inline-flex;align-items:center;border-radius:999px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;{{ $statusColor }}">{{ $order->status_label }}</span>
+                                        <span style="display:inline-flex;align-items:center;border-radius: 3px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;{{ $statusColor }}">{{ $order->status_label }}</span>
                                     </td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle">
-                                        <span style="display:inline-flex;align-items:center;border-radius:999px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;background:{{ $order->payment_type === 'online' ? '#e9f9ef;color:#1f9d55' : '#e8f1fd;color:#123a7a' }}">
+                                        <span style="display:inline-flex;align-items:center;border-radius: 3px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;background:{{ $order->payment_type === 'online' ? '#e9f9ef;color:#1f9d55' : '#e8f1fd;color:#123a7a' }}">
                                             {{ $order->payment_type === 'online' ? (__('messages.online') ?? 'Online') : (__('messages.receipt') ?? 'Receipt') }}
                                         </span>
                                     </td>

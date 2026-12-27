@@ -106,7 +106,7 @@
                         <h4 class="sidebar-title">{{ __('messages.your_order') ?? 'Your Order' }}</h4>
                         @foreach($cart->items as $item)
                             <div style="display:flex;gap:.8rem;padding-bottom:.9rem;margin-bottom:.9rem;border-bottom:1px solid var(--stone-100);align-items:center">
-                                <div style="width:52px;height:52px;flex-shrink:0;border-radius:10px;overflow:hidden;background:var(--stone-50)">
+                                <div style="width:52px;height:52px;flex-shrink:0;border-radius: 3px;overflow:hidden;background:var(--stone-50)">
                                     <img src="{{ $item->product->thumb_url }}" style="width:100%;height:100%;object-fit:cover" alt="">
                                 </div>
                                 <div style="flex:1">

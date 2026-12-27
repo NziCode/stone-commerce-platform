@@ -2,7 +2,7 @@
     @php
         $th = 'padding:.65rem .8rem;text-align:start;font-size:.78rem;font-weight:700;color:#6b7280;border-bottom:1px solid #e5e7eb;white-space:nowrap';
         $td = 'padding:.65rem .8rem;font-size:.86rem;border-bottom:1px solid #f3f4f6;white-space:nowrap';
-        $card = 'background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1rem 1.2rem';
+        $card = 'background:#fff;border:1px solid #e5e7eb;border-radius:3px;padding:1rem 1.2rem';
         $num = fn ($v) => number_format((float) $v, 1);
     @endphp
 
@@ -35,7 +35,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:.4rem;padding:.8rem 1rem;border-bottom:1px solid #e5e7eb">
             @foreach($dimensions as $key => $label)
                 <button type="button" wire:click="setDimension('{{ $key }}')"
-                        style="padding:.45rem .95rem;border-radius:8px;border:0;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:700;{{ $dimension === $key ? 'background:linear-gradient(135deg,#ff5a1f,#ff8a3d);color:#fff' : 'background:#f3f4f6;color:#374151' }}">
+                        style="padding:.45rem .95rem;border-radius:3px;border:0;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:700;{{ $dimension === $key ? 'background:#0b2147;color:#fff' : 'background:#f3f4f6;color:#374151' }}">
                     بر اساس {{ $label }}
                 </button>
             @endforeach

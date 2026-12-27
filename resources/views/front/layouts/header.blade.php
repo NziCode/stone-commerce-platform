@@ -136,7 +136,7 @@
                         <form class="search-form" action="{{ route('search') }}" method="GET" style="display:flex;gap:6px;padding:4px">
                             <input class="input-field" type="search" name="q" value="{{ request('q') }}"
                                    placeholder="{{ __('messages.search') }}"
-                                   style="flex:1;border:1px solid var(--stone-200);border-radius:10px;padding:.55rem .7rem;font-family:inherit">
+                                   style="flex:1;border:1px solid var(--stone-200);border-radius: 3px;padding:.55rem .7rem;font-family:inherit">
                             <button type="submit" class="mt-btn mt-btn-primary mt-btn-sm" style="padding:.55rem .8rem">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                             </button>

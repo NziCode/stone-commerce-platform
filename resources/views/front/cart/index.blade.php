@@ -44,7 +44,7 @@
                                         <tr style="border-bottom:1px solid var(--stone-100)">
                                             <td style="padding:1rem 1.2rem;vertical-align:middle">
                                                 <div style="display:flex;align-items:center;gap:.9rem">
-                                                    <a href="{{ route('products.show', $item->product->getTranslation('slug', $locale)) }}" style="flex-shrink:0;width:64px;height:64px;border-radius:10px;overflow:hidden;display:block;background:var(--stone-50)">
+                                                    <a href="{{ route('products.show', $item->product->getTranslation('slug', $locale)) }}" style="flex-shrink:0;width:64px;height:64px;border-radius: 3px;overflow:hidden;display:block;background:var(--stone-50)">
                                                         <img src="{{ $item->product->thumb_url }}" style="width:100%;height:100%;object-fit:cover" alt="">
                                                     </a>
                                                     <div>

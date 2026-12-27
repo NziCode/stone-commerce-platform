@@ -16,7 +16,7 @@
             <div class="mt-finder" style="max-width:640px;margin:0 auto 2.6rem">
                 <form action="{{ route('search') }}" method="GET" style="display:flex;flex:1;gap:.4rem">
                     <input type="search" name="q" value="{{ $query }}" placeholder="{{ __('messages.search_placeholder') }}" style="flex:1;border:0;outline:0;background:transparent;padding:.85rem 1.1rem;font-size:.95rem;color:var(--stone-900);font-family:inherit">
-                    <button type="submit" style="border:0;cursor:pointer;border-radius:var(--radius);padding:0 1.5rem;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:.5rem">
+                    <button type="submit" style="border:0;cursor:pointer;border-radius:var(--radius);padding:0 1.5rem;background:var(--ink);color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:.5rem">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         {{ __('messages.search') }}
                     </button>

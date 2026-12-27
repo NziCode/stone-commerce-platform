@@ -36,7 +36,7 @@
                             <span style="font-size:.75rem;opacity:.65;display:block;margin-bottom:.15rem">{{ __('messages.order_number') ?? 'Order' }}</span>
                             <strong style="font-size:1.1rem">{{ $order->order_number }}</strong>
                         </div>
-                        <span style="border-radius:999px;font-size:.75rem;font-weight:700;padding:.4rem .9rem;background:{{ $statusColor }}">{{ $order->status_label }}</span>
+                        <span style="border-radius: 3px;font-size:.75rem;font-weight:700;padding:.4rem .9rem;background:{{ $statusColor }}">{{ $order->status_label }}</span>
                     </div>
 
                     {{-- Order items --}}
@@ -45,11 +45,11 @@
                         @foreach($order->items as $item)
                             <div style="display:flex;gap:.9rem;padding-bottom:1rem;margin-bottom:1rem;border-bottom:1px solid var(--stone-100);align-items:center">
                                 @if($item->product)
-                                    <a href="{{ route('products.show', $item->product->getTranslation('slug', $locale)) }}" style="flex-shrink:0;width:66px;height:66px;border-radius:10px;overflow:hidden;display:block;background:var(--stone-50)">
+                                    <a href="{{ route('products.show', $item->product->getTranslation('slug', $locale)) }}" style="flex-shrink:0;width:66px;height:66px;border-radius: 3px;overflow:hidden;display:block;background:var(--stone-50)">
                                         <img src="{{ $item->product->thumb_url }}" style="width:100%;height:100%;object-fit:cover" alt="">
                                     </a>
                                 @else
-                                    <div style="flex-shrink:0;width:66px;height:66px;border-radius:10px;background:var(--stone-100)"></div>
+                                    <div style="flex-shrink:0;width:66px;height:66px;border-radius: 3px;background:var(--stone-100)"></div>
                                 @endif
                                 <div style="flex:1">
                                     <p style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 .2rem">{{ $item->product_name }}</p>
@@ -92,7 +92,7 @@
                                         default   => 'background:var(--stone-100);color:var(--stone-700)',
                                     };
                                 @endphp
-                                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--stone-50);border-radius:10px;padding:.9rem 1rem;margin-bottom:.6rem">
+                                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--stone-50);border-radius: 3px;padding:.9rem 1rem;margin-bottom:.6rem">
                                     <div>
                                         <strong style="font-size:.88rem;color:var(--ink);display:block">{{ $payment->type === 'online' ? (__('messages.online_payment') ?? 'Online') : (__('messages.receipt_payment') ?? 'Receipt') }}</strong>
                                         <span style="font-size:.74rem;color:var(--stone-500)">{{ $payment->created_at->format('Y/m/d H:i') }}</span>
@@ -103,7 +103,7 @@
                                             </a>
                                         @endif
                                     </div>
-                                    <span style="border-radius:999px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;{{ $pColor }}">{{ $payment->status_label }}</span>
+                                    <span style="border-radius: 3px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;{{ $pColor }}">{{ $payment->status_label }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -162,7 +162,7 @@
                             @endif
                         </ul>
                         @if($order->customer_notes)
-                            <div style="margin-top:1rem;padding:.8rem 1rem;background:var(--stone-50);border-radius:10px;font-size:.84rem;color:var(--stone-700)">
+                            <div style="margin-top:1rem;padding:.8rem 1rem;background:var(--stone-50);border-radius: 3px;font-size:.84rem;color:var(--stone-700)">
                                 <strong style="display:block;margin-bottom:.3rem;color:var(--ink)">{{ __('messages.notes') ?? 'Notes' }}</strong>
                                 {{ $order->customer_notes }}
                             </div>

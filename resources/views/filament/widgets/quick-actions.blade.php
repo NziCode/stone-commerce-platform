@@ -38,7 +38,7 @@
                 ],
             ] as $item)
                 <a href="{{ $item['href'] }}"
-                   style="display:flex;align-items:center;gap:1rem;padding:1.1rem 1.3rem;border-radius:12px;background:{{ $item['bg'] }};text-decoration:none;transition:.18s ease;border:1.5px solid transparent"
+                   style="display:flex;align-items:center;gap:1rem;padding:1.1rem 1.3rem;border-radius:3px;background:{{ $item['bg'] }};text-decoration:none;transition:.18s ease;border:1.5px solid transparent"
                    onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 20px -8px rgba(0,0,0,.15)'"
                    onmouseout="this.style.transform='';this.style.boxShadow=''">
                     <div style="width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.08)">

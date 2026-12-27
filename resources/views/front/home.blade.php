@@ -45,7 +45,7 @@
     }
     .mt-cat:hover {
         transform: translateY(-4px);
-        box-shadow: 0 14px 30px -14px rgba(11,33,71,.25) !important;
+        box-shadow: none !important;
         border-color: rgba(255,90,31,.35) !important;
     }
     .mt-cat-ico {

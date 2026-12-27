@@ -60,7 +60,7 @@
         .err-btn{
             display:inline-flex; align-items:center; gap:.5rem;
             font-weight:700; font-size:.92rem; padding:.85rem 1.6rem;
-            border-radius:999px; text-decoration:none; transition:.2s;
+            border-radius: 3px; text-decoration:none; transition:.2s;
             border:1px solid transparent;
         }
         .err-btn-primary{

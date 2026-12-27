@@ -76,7 +76,7 @@
                             <div style="display:grid;gap:1rem">
                                 @foreach(\App\Models\Post::published()->with('media')->limit(4)->get() as $recentPost)
                                     <a href="{{ route('posts.show', $recentPost->getTranslation('slug', $locale)) }}" style="display:flex;gap:.8rem;text-decoration:none;align-items:center">
-                                        <span style="width:64px;height:56px;flex-shrink:0;border-radius:10px;overflow:hidden;display:block;background:var(--stone-50)">
+                                        <span style="width:64px;height:56px;flex-shrink:0;border-radius: 3px;overflow:hidden;display:block;background:var(--stone-50)">
                                             @if($recentPost->hasMedia('cover'))
                                                 <img src="{{ $recentPost->thumb_url }}" alt="" style="width:100%;height:100%;object-fit:cover">
                                             @endif

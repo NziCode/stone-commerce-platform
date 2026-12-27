@@ -107,7 +107,7 @@ class AdminPanelProvider extends PanelProvider
 
                     return new \Illuminate\Support\HtmlString('
                         <link href="' . $fontUrl . '" rel="stylesheet">
-                        <link href="' . asset('assets/css/admin-modern.css') . '" rel="stylesheet">
+                        <link href="' . asset('assets/css/admin-modern.css') . '?v=' . (@filemtime(public_path('assets/css/admin-modern.css')) ?: 1) . '" rel="stylesheet">
                         <style>
                             *, html, body { font-family: ' . $fontFamily . ' !important; }
                             ' . $rtlCss . '
@@ -181,11 +181,7 @@ class AdminPanelProvider extends PanelProvider
                                 align-items: center !important;
                                 justify-content: center !important;
                                 padding: 1rem !important;
-                                background:
-                                    radial-gradient(circle at 15% 20%, rgba(255,90,31,.16), transparent 40%),
-                                    radial-gradient(circle at 85% 80%, rgba(255,90,31,.10), transparent 45%),
-                                    repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 2px, transparent 2px 26px),
-                                    linear-gradient(160deg, #0b2147 0%, #123a7a 55%, #0b2147 100%) !important;
+                                background: #0b2147 !important;
                                 background-color: #0b2147 !important;
                             }
                             .fi-simple-layout::before {
@@ -221,16 +217,16 @@ class AdminPanelProvider extends PanelProvider
                                 z-index: 1;
                                 text-align: center;
                                 padding: .9rem 2rem .65rem;
-                                background: linear-gradient(180deg, #0b2147 0%, #123a7a 100%);
+                                background: #0b2147; border-bottom: 3px double #a87b1c;
                             }
                             .admin-login-logo {
                                 width: 36px; height: 36px;
                                 margin: 0 auto .4rem;
-                                border-radius: 10px;
+                                border-radius: 3px;
                                 background: rgba(255,255,255,.08);
                                 border: 1px solid rgba(255,255,255,.14);
                                 display: flex; align-items: center; justify-content: center;
-                                box-shadow: 0 8px 20px -8px rgba(0,0,0,.5);
+                                
                             }
                             .admin-login-logo-img { max-width: 24px; max-height: 24px; object-fit: contain; }
                             .admin-login-logo-fallback {
@@ -243,7 +239,7 @@ class AdminPanelProvider extends PanelProvider
                                 color: #ff8a3d;
                                 font-size: .64rem; font-weight: 700;
                                 padding: .2rem .6rem;
-                                border-radius: 999px;
+                                border-radius: 2px;
                                 margin-bottom: .35rem;
                             }
                             .admin-login-title {
@@ -263,8 +259,8 @@ class AdminPanelProvider extends PanelProvider
                             .fi-simple-main {
                                 position: relative !important;
                                 z-index: 1 !important;
-                                border-radius: 1.1rem !important;
-                                box-shadow: 0 24px 60px -20px rgba(0,0,0,.55) !important;
+                                border-radius: 3px !important;
+                                box-shadow: none !important; border-top: 4px solid #ff5a1f !important;
                                 border: 1px solid rgba(255,255,255,.08) !important;
                                 overflow: hidden !important;
                                 background: #fff !important;
