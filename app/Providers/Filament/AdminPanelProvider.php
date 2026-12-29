@@ -32,11 +32,11 @@ class AdminPanelProvider extends PanelProvider
             ->login(\App\Filament\Auth\SuperUserAuthenticator::class)
             ->emailVerification(false)
             ->colors([
-                'primary' => Color::hex('#ff5a1f'),
-                'danger'  => Color::hex('#e0473a'),
-                'success' => Color::hex('#1f9d55'),
-                'warning' => Color::hex('#e0a400'),
-                'info'    => Color::hex('#123a7a'),
+                'primary' => Color::hex('#f15a25'),
+                'danger'  => Color::hex('#a3261a'),
+                'success' => Color::hex('#17663a'),
+                'warning' => Color::hex('#7a4f00'),
+                'info'    => Color::hex('#1d46a8'),
                 'gray'    => Color::Slate,
             ])
             ->brandName('Stone Commerce')
@@ -47,7 +47,9 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('assets/images/favicon.ico'))
             ->maxContentWidth(MaxWidth::Full)
             ->authGuard('web')
-            ->darkMode(false)
+            ->darkMode(true)
+            ->font('Vazirmatn', asset('assets/css/en-tokens.css'), \Filament\FontProviders\LocalFontProvider::class)
+            ->sidebarWidth('232px')
             ->sidebarCollapsibleOnDesktop()
 
             // ── Set <html dir/lang> as early as possible ─────────
@@ -71,26 +73,6 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 'panels::head.end',
                 function () {
-                    $locale    = app()->getLocale();
-                    $isRtl     = in_array($locale, ['fa', 'ar']);
-                    $dir       = $isRtl ? 'rtl' : 'ltr';
-                    $fontUrl   = $isRtl
-                        ? 'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap'
-                        : 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap';
-                    $fontFamily = $isRtl ? '"Vazirmatn", sans-serif' : '"Inter", sans-serif';
-
-                    $rtlCss = $isRtl ? '
-                        .fi-sidebar { right: 0 !important; left: auto !important; border-left: 1px solid rgb(var(--gray-200)) !important; border-right: none !important; }
-                        .fi-sidebar-nav, .fi-topbar nav, .fi-header, .fi-main, .fi-breadcrumbs ol, .fi-fo-field-wrp, .fi-ta-cell, .fi-fo-label { direction: rtl !important; text-align: right !important; }
-                        .fi-topbar { padding-right: 1rem; }
-                        .fi-sidebar-nav-groups { padding-right: 0.75rem !important; padding-left: 0.25rem !important; }
-                        .fi-breadcrumbs ol { flex-direction: row-reverse !important; }
-                        .fi-ta-header-cell { text-align: right !important; }
-                    ' : '
-                        .fi-sidebar { left: 0 !important; right: auto !important; }
-                        *, html, body { direction: ltr !important; text-align: left !important; }
-                    ';
-
                     // Fixes the sidebar nav and the page body fighting over the same
                     // scroll container (two overlapping scrollbars, scroll position
                     // jumping between them). Each now owns its own independent,
@@ -106,11 +88,8 @@ class AdminPanelProvider extends PanelProvider
                     ';
 
                     return new \Illuminate\Support\HtmlString('
-                        <link href="' . $fontUrl . '" rel="stylesheet">
                         <link href="' . asset('assets/css/admin-modern.css') . '?v=' . (@filemtime(public_path('assets/css/admin-modern.css')) ?: 1) . '" rel="stylesheet">
                         <style>
-                            *, html, body { font-family: ' . $fontFamily . ' !important; }
-                            ' . $rtlCss . '
                             ' . $scrollFixCss . '
                         </style>
                     ');
@@ -159,140 +138,6 @@ class AdminPanelProvider extends PanelProvider
                 }
             )
 
-            // ── Login page look & feel — brand gradient background, stone
-            //    texture, accented card. Scoped entirely to .fi-simple-layout
-            //    (only present on auth pages), so it can never affect the
-            //    rest of the admin panel.
-            ->renderHook(
-                'panels::head.end',
-                function () {
-                    return new \Illuminate\Support\HtmlString('
-                        <style>
-                            html:has(.fi-simple-layout), body:has(.fi-simple-layout) {
-                                background: #0b2147 !important;
-                                overflow: auto !important;
-                                height: auto !important;
-                                min-height: 100vh !important;
-                            }
-                            .fi-simple-layout {
-                                min-height: 100vh !important;
-                                position: relative !important;
-                                display: flex !important;
-                                align-items: center !important;
-                                justify-content: center !important;
-                                padding: 1rem !important;
-                                background: #0b2147 !important;
-                                background-color: #0b2147 !important;
-                            }
-                            .fi-simple-layout::before {
-                                content: "";
-                                position: absolute;
-                                inset: 0;
-                                background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Cpath d=\'M0 60h120M60 0v120\' stroke=\'%23ffffff\' stroke-opacity=\'0.035\'/%3E%3C/svg%3E") !important;
-                                pointer-events: none;
-                            }
-
-                            /* Native Filament logo/heading/subheading stay in the DOM
-                               for accessibility & <title>, but the custom header block
-                               below fully replaces them visually. */
-                            .fi-simple-layout .fi-logo,
-                            .fi-simple-layout .fi-simple-header-heading,
-                            .fi-simple-layout .fi-simple-header-subheading {
-                                position: absolute !important;
-                                width: 1px !important; height: 1px !important;
-                                padding: 0 !important; margin: -1px !important;
-                                overflow: hidden !important; clip: rect(0,0,0,0) !important;
-                                white-space: nowrap !important; border: 0 !important;
-                            }
-                            .fi-simple-layout .fi-simple-header {
-                                padding: 0 !important;
-                                margin: 0 !important;
-                                min-height: 0 !important;
-                                gap: 0 !important;
-                            }
-
-                            /* ── Custom header (compact) ───────────────────── */
-                            .admin-login-header {
-                                position: relative;
-                                z-index: 1;
-                                text-align: center;
-                                padding: .9rem 2rem .65rem;
-                                background: #0b2147; border-bottom: 3px double #a87b1c;
-                            }
-                            .admin-login-logo {
-                                width: 36px; height: 36px;
-                                margin: 0 auto .4rem;
-                                border-radius: 3px;
-                                background: rgba(255,255,255,.08);
-                                border: 1px solid rgba(255,255,255,.14);
-                                display: flex; align-items: center; justify-content: center;
-                                
-                            }
-                            .admin-login-logo-img { max-width: 24px; max-height: 24px; object-fit: contain; }
-                            .admin-login-logo-fallback {
-                                font-size: .8rem; font-weight: 800; color: #fff; letter-spacing: .02em;
-                            }
-                            .admin-login-eyebrow {
-                                display: inline-flex; align-items: center; gap: .3rem;
-                                background: rgba(255,90,31,.16);
-                                border: 1px solid rgba(255,90,31,.4);
-                                color: #ff8a3d;
-                                font-size: .64rem; font-weight: 700;
-                                padding: .2rem .6rem;
-                                border-radius: 2px;
-                                margin-bottom: .35rem;
-                            }
-                            .admin-login-title {
-                                color: #fff;
-                                font-size: 1.05rem;
-                                font-weight: 800;
-                                margin: 0 0 .15rem;
-                                line-height: 1.25;
-                            }
-                            .admin-login-desc {
-                                color: rgba(255,255,255,.65);
-                                font-size: .72rem;
-                                margin: 0;
-                            }
-
-                            /* ── Card ───────────────────────────────────────── */
-                            .fi-simple-main {
-                                position: relative !important;
-                                z-index: 1 !important;
-                                border-radius: 3px !important;
-                                box-shadow: none !important; border-top: 4px solid #ff5a1f !important;
-                                border: 1px solid rgba(255,255,255,.08) !important;
-                                overflow: hidden !important;
-                                background: #fff !important;
-                                padding: 0 !important;
-                                max-width: 30rem !important;
-                                max-height: calc(100vh - 2rem) !important;
-                                overflow-y: auto !important;
-                            }
-                            .fi-simple-main form {
-                                padding: .8rem 2.2rem 1.2rem !important;
-                            }
-                            .fi-simple-main .fi-fo-field-wrp {
-                                margin-bottom: .1rem !important;
-                            }
-                            .fi-simple-main label {
-                                margin-bottom: .15rem !important;
-                                font-size: .82rem !important;
-                            }
-                            .fi-simple-main .fi-input,
-                            .fi-simple-main input[type="email"],
-                            .fi-simple-main input[type="password"] {
-                                padding-top: .5rem !important;
-                                padding-bottom: .5rem !important;
-                            }
-                            .fi-simple-main .fi-form-actions {
-                                margin-top: .5rem !important;
-                            }
-                        </style>
-                    ');
-                }
-            )
-
             // ── Global UX safety net: loading overlay, double-submit
             //    guard, unsaved-changes warning. Plain JS only (no
             //    untested Filament API calls) so it can't break panel boot.
@@ -308,7 +153,7 @@ class AdminPanelProvider extends PanelProvider
                         #fi-global-loading-overlay .fi-spinner {
                             width: 54px; height: 54px; border-radius: 50%;
                             border: 4px solid rgba(255,255,255,.35);
-                            border-top-color: #ff5a1f;
+                            border-top-color: #f15a25;
                             animation: fi-spin .8s linear infinite;
                         }
                         @keyframes fi-spin { to { transform: rotate(360deg); } }

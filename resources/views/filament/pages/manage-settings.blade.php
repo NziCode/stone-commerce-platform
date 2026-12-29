@@ -18,10 +18,10 @@ $tabs = [
 <div x-data="{ tab: '{{ $activeTab }}' }">
 
 {{-- Tab nav --}}
-<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.5rem;background:#fff;border-radius:3px;padding:.55rem;border:1px solid rgba(11,33,71,.06)">
+<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.5rem;background:var(--card);border-radius:14px;padding:.55rem;border:1px solid rgba(11,33,71,.06)">
     @foreach($tabs as $t)
         <button type="button" @click="tab = '{{ $t['key'] }}'"
-                :style="'display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;border-radius:3px;border:none;cursor:pointer;font-size:.83rem;font-weight:600;font-family:inherit;transition:all .15s;' + (tab === '{{ $t['key'] }}' ? 'background:#0b2147;color:#fff;box-shadow:inset 0 -3px 0 #ff5a1f' : 'color:#6b7280;background:transparent')">
+                :style="'display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;border-radius:14px;border:none;cursor:pointer;font-size:.83rem;font-weight:600;font-family:inherit;transition:all .15s;' + (tab === '{{ $t['key'] }}' ? 'background:var(--chrome);color:var(--white);box-shadow:inset 0 -3px 0 var(--cta)' : 'color:var(--muted);background:transparent')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="{{ $t['icon'] }}"/></svg>
             {{ $t['label'] }}
         </button>
@@ -30,14 +30,14 @@ $tabs = [
 
 @php
 $inputClass = "fi-input block w-full border-gray-300 rounded-lg shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm";
-$labelStyle = "display:block;font-size:.8rem;font-weight:600;color:#374151;margin-bottom:.3rem";
-$sectionStyle = "background:#fff;border-radius:3px;border:1px solid rgba(11,33,71,.07);padding:1.4rem 1.6rem;margin-bottom:1.2rem;box-shadow:none";
+$labelStyle = "display:block;font-size:.8rem;font-weight:600;color:var(--text);margin-bottom:.3rem";
+$sectionStyle = "background:var(--card);border-radius:14px;border:1px solid rgba(11,33,71,.07);padding:1.4rem 1.6rem;margin-bottom:1.2rem;box-shadow:none";
 $gridStyle = "display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;";
 
 // A closure, not a named function — this file can render more than once per
 // PHP process (repeated Livewire renders, Octane, etc.), and a plain
 // `function fieldHelp() {}` here would fatal error on the second render.
-$fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem 0 0;line-height:1.4">' . e(__('admin.' . $key)) . '</p>';
+$fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:var(--muted);margin:.35rem 0 0;line-height:1.4">' . e(__('admin.' . $key)) . '</p>';
 @endphp
 
 {{-- GENERAL --}}
@@ -45,7 +45,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('general')">
     @include('filament.pages.partials.settings-action-bar')
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.site_info') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.site_info') }}</h3>
         @include('filament.pages.partials.settings-translations', [
             'inputClass' => $inputClass,
             'labelStyle' => $labelStyle,
@@ -58,12 +58,12 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
                 <label style="{{ $labelStyle }}margin-bottom:0">{{ __('admin.tagline') }}</label>
                 <button type="button"
                     wire:click="mountAction('translateField', { field: 'site_tagline', isHtml: true })"
-                    style="display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .55rem;border-radius:6px;border:none;cursor:pointer;background:transparent;color:#ff5a1f;font-size:.72rem;font-weight:600;font-family:inherit">
+                    style="display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .55rem;border-radius:6px;border:none;cursor:pointer;background:transparent;color:var(--info);font-size:.72rem;font-weight:600;font-family:inherit">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m10 20-4-9-4 9m1.5-3.5h5"/></svg>
                     {{ __('admin.translate_automatically') }}
                 </button>
             </div>
-            <p style="font-size:.72rem;color:#9ca3af;margin:0 0 .4rem">{{ __('admin.site_tagline_help') }}</p>
+            <p style="font-size:.72rem;color:var(--muted);margin:0 0 .4rem">{{ __('admin.site_tagline_help') }}</p>
             {{ $this->taglineForm }}
         </div>
         <div style="{{ $gridStyle }}; margin-top:1.1rem">
@@ -72,7 +72,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
                 <input type="text" wire:model.defer="site_logo" class="{{ $inputClass }}" placeholder="assets/images/brand-en/logo.png">
                 {!! $fieldHelp('site_logo_help') !!}
                 @if($site_logo)
-                    <div style="margin-top:.5rem;padding:.6rem;background:#0b2147;border-radius:3px;display:inline-block">
+                    <div style="margin-top:.5rem;padding:.6rem;background:var(--chrome);border-radius:14px;display:inline-block">
                         <img src="{{ asset($site_logo) }}" alt="" style="max-height:34px;display:block">
                     </div>
                 @endif
@@ -83,14 +83,14 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
                 {!! $fieldHelp('site_favicon_help') !!}
                 @if($site_favicon)
                     <div style="margin-top:.5rem">
-                        <img src="{{ asset($site_favicon) }}" alt="" style="max-height:28px;width:28px;object-fit:contain;border-radius:4px;border:1px solid #e5e7eb">
+                        <img src="{{ asset($site_favicon) }}" alt="" style="max-height:28px;width:28px;object-fit:contain;border-radius:4px;border:1px solid var(--line)">
                     </div>
                 @endif
             </div>
         </div>
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.contact_info') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.contact_info') }}</h3>
         <div style="{{ $gridStyle }}; margin-bottom:1rem">
             <div><label style="{{ $labelStyle }}">{{ __('admin.email') }}</label><input type="email" wire:model.defer="site_email" class="{{ $inputClass }}">{!! $fieldHelp('site_email_help') !!}</div>
             <div><label style="{{ $labelStyle }}">{{ __('admin.phone') }}</label><input type="text" wire:model.defer="site_phone" class="{{ $inputClass }}">{!! $fieldHelp('site_phone_help') !!}</div>
@@ -105,12 +105,12 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
         ])
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.map') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.map') }}</h3>
         <div style="{{ $gridStyle }}">
             <div><label style="{{ $labelStyle }}">Latitude</label><input type="text" id="site_map_lat_input" wire:model.defer="site_map_lat" class="{{ $inputClass }}">{!! $fieldHelp('site_map_lat_help') !!}</div>
             <div><label style="{{ $labelStyle }}">Longitude</label><input type="text" id="site_map_lng_input" wire:model.defer="site_map_lng" class="{{ $inputClass }}">{!! $fieldHelp('site_map_lng_help') !!}</div>
         </div>
-        <p style="font-size:.72rem;color:#9ca3af;margin:.7rem 0 .4rem">{{ __('admin.map_picker_help') }}</p>
+        <p style="font-size:.72rem;color:var(--muted);margin:.7rem 0 .4rem">{{ __('admin.map_picker_help') }}</p>
         <div id="settings-map-picker" wire:ignore style="height:340px;border-radius:10px;overflow:hidden"></div>
     </div>
     @include('filament.pages.partials.map-picker-scripts')
@@ -123,8 +123,8 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('hero')">
     @include('filament.pages.partials.settings-action-bar')
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.hero_section') }}</h3>
-        <p style="font-size:.78rem;color:#9ca3af;margin:0 0 1.2rem">{{ __('admin.hero_section_intro') }}</p>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.hero_section') }}</h3>
+        <p style="font-size:.78rem;color:var(--muted);margin:0 0 1.2rem">{{ __('admin.hero_section_intro') }}</p>
         @include('filament.pages.partials.settings-translations', [
             'inputClass' => $inputClass,
             'labelStyle' => $labelStyle,
@@ -145,7 +145,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('seo')">
     @include('filament.pages.partials.settings-action-bar')
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">Meta Tags</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">Meta Tags</h3>
         @include('filament.pages.partials.settings-translations', [
             'inputClass' => $inputClass,
             'labelStyle' => $labelStyle,
@@ -157,7 +157,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
         <div style="margin-top:1rem"><label style="{{ $labelStyle }}">OG Image URL</label><input type="text" wire:model.defer="og_image" class="{{ $inputClass }}">{!! $fieldHelp('og_image_help') !!}</div>
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">Google</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">Google</h3>
         <div style="{{ $gridStyle }}">
             <div><label style="{{ $labelStyle }}">Google Analytics ID</label><input type="text" wire:model.defer="google_analytics_id" placeholder="G-XXXXXXXXXX" class="{{ $inputClass }}">{!! $fieldHelp('google_analytics_id_help') !!}</div>
             <div><label style="{{ $labelStyle }}">Google Tag Manager ID</label><input type="text" wire:model.defer="google_tag_manager_id" placeholder="GTM-XXXXXXX" class="{{ $inputClass }}">{!! $fieldHelp('google_tag_manager_id_help') !!}</div>
@@ -165,7 +165,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
         </div>
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">Robots.txt</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">Robots.txt</h3>
         <textarea wire:model.defer="robots_txt" rows="10" class="{{ $inputClass }} font-mono text-xs"></textarea>
         {!! $fieldHelp('robots_txt_help') !!}
     </div>
@@ -178,8 +178,8 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('social')">
     <div style="display:flex;justify-content:flex-end;margin-bottom:1.2rem"><x-filament::button type="submit" icon="heroicon-o-check-circle">{{ __('admin.save_settings') }}</x-filament::button></div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 .4rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.social_networks') }}</h3>
-        <p style="font-size:.78rem;color:#6b7280;margin:0 0 1.2rem">{{ __('admin.social_networks_intro') }}</p>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 .4rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.social_networks') }}</h3>
+        <p style="font-size:.78rem;color:var(--muted);margin:0 0 1.2rem">{{ __('admin.social_networks_intro') }}</p>
         <div style="display:grid;gap:1.1rem">
             @php
                 $socialFields = [
@@ -196,7 +196,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
                 <div>
                     <label style="{{ $labelStyle }}">{{ $field['name'] }}</label>
                     <input type="{{ $field['type'] }}" wire:model.defer="{{ $field['key'] }}" placeholder="{{ $field['placeholder'] }}" class="{{ $inputClass }}">
-                    <p style="font-size:.72rem;color:#9ca3af;margin:.3rem 0 0">{{ $field['help'] }}</p>
+                    <p style="font-size:.72rem;color:var(--muted);margin:.3rem 0 0">{{ $field['help'] }}</p>
                 </div>
             @endforeach
         </div>
@@ -210,20 +210,20 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('payment')">
     @include('filament.pages.partials.settings-action-bar')
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">ZarinPal</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">ZarinPal</h3>
         <div style="{{ $gridStyle }}">
             <div><label style="{{ $labelStyle }}">Merchant ID</label><input type="text" wire:model.defer="payment_zarinpal_merchant" class="{{ $inputClass }}">{!! $fieldHelp('payment_zarinpal_merchant_help') !!}</div>
             <div>
                 <div style="display:flex;align-items:center;gap:.6rem">
-                    <input type="checkbox" wire:model.defer="payment_zarinpal_sandbox" id="sandbox" style="width:16px;height:16px;accent-color:#ff5a1f">
-                    <label for="sandbox" style="font-size:.85rem;font-weight:500;color:#374151;cursor:pointer">Sandbox Mode</label>
+                    <input type="checkbox" wire:model.defer="payment_zarinpal_sandbox" id="sandbox" style="width:16px;height:16px;accent-color:var(--cta)">
+                    <label for="sandbox" style="font-size:.85rem;font-weight:500;color:var(--text);cursor:pointer">Sandbox Mode</label>
                 </div>
                 {!! $fieldHelp('payment_zarinpal_sandbox_help') !!}
             </div>
         </div>
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.bank_receipt') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.bank_receipt') }}</h3>
         <div style="{{ $gridStyle }}; margin-bottom:1rem">
             <div><label style="{{ $labelStyle }}">{{ __('admin.account_number') }}</label><input type="text" wire:model.defer="payment_receipt_account_number" class="{{ $inputClass }}">{!! $fieldHelp('payment_receipt_account_number_help') !!}</div>
             <div><label style="{{ $labelStyle }}">IBAN</label><input type="text" wire:model.defer="payment_receipt_iban" class="{{ $inputClass }}">{!! $fieldHelp('payment_receipt_iban_help') !!}</div>
@@ -247,7 +247,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('smtp')">
     <div style="display:flex;justify-content:flex-end;margin-bottom:1.2rem"><x-filament::button type="submit" icon="heroicon-o-check-circle">{{ __('admin.save_settings') }}</x-filament::button></div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">SMTP</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">SMTP</h3>
         <div style="{{ $gridStyle }}">
             <div><label style="{{ $labelStyle }}">Host</label><input type="text" wire:model.defer="smtp_host" class="{{ $inputClass }}">{!! $fieldHelp('smtp_host_help') !!}</div>
             <div><label style="{{ $labelStyle }}">Port</label><input type="number" wire:model.defer="smtp_port" class="{{ $inputClass }}">{!! $fieldHelp('smtp_port_help') !!}</div>
@@ -266,7 +266,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('sms')">
     @include('filament.pages.partials.settings-action-bar')
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">SMS Gateway</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">SMS Gateway</h3>
         <div style="{{ $gridStyle }}">
             <div>
                 <label style="{{ $labelStyle }}">{{ __('admin.provider') }}</label>
@@ -282,7 +282,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
         </div>
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.sms_templates') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.sms_templates') }}</h3>
         @include('filament.pages.partials.settings-translations', [
             'inputClass' => $inputClass,
             'labelStyle' => $labelStyle,
@@ -302,7 +302,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('contact')">
     <div style="display:flex;justify-content:flex-end;margin-bottom:1.2rem"><x-filament::button type="submit" icon="heroicon-o-check-circle">{{ __('admin.save_settings') }}</x-filament::button></div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.notifications') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.notifications') }}</h3>
         <div style="{{ $gridStyle }}">
             <div><label style="{{ $labelStyle }}">{{ __('admin.notify_email') }}</label><input type="email" wire:model.defer="contact_notify_email" class="{{ $inputClass }}">{!! $fieldHelp('contact_notify_email_help') !!}</div>
             <div><label style="{{ $labelStyle }}">{{ __('admin.notify_sms') }}</label><input type="text" wire:model.defer="contact_notify_sms" class="{{ $inputClass }}">{!! $fieldHelp('contact_notify_sms_help') !!}</div>
@@ -312,25 +312,25 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
             <div><label style="{{ $labelStyle }}">{{ __('admin.notify_bot_chat_id') }}</label><input type="text" wire:model.defer="contact_notify_bot_chat_id" dir="ltr" class="{{ $inputClass }}"></div>
             <div><label style="{{ $labelStyle }}">{{ __('admin.notify_bot_api') }}</label><input type="url" wire:model.defer="contact_notify_bot_api" dir="ltr" placeholder="https://api.telegram.org" class="{{ $inputClass }}"></div>
         </div>
-        <p style="font-size:.72rem;color:#9ca3af;margin:.5rem 0 0;line-height:1.7">{{ __('admin.notify_bot_help') }}</p>
+        <p style="font-size:.72rem;color:var(--muted);margin:.5rem 0 0;line-height:1.7">{{ __('admin.notify_bot_help') }}</p>
         <div style="margin-top:1rem">
             <button type="button" wire:click="sendTestNotification"
-                    style="display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:3px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-size:.8rem;font-weight:600;font-family:inherit;color:#374151">
+                    style="display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:14px;border:1px solid var(--field-line);background:var(--card);cursor:pointer;font-size:.8rem;font-weight:600;font-family:inherit;color:var(--text)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
                 {{ __('admin.notify_test_button') }}
             </button>
         </div>
     </div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">reCAPTCHA</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">reCAPTCHA</h3>
         <div style="{{ $gridStyle }}">
             <div><label style="{{ $labelStyle }}">Site Key</label><input type="text" wire:model.defer="contact_recaptcha_site_key" class="{{ $inputClass }}">{!! $fieldHelp('contact_recaptcha_site_key_help') !!}</div>
             <div><label style="{{ $labelStyle }}">Secret Key</label><input type="password" wire:model.defer="contact_recaptcha_secret_key" class="{{ $inputClass }}">{!! $fieldHelp('contact_recaptcha_secret_key_help') !!}</div>
         </div>
         <div style="margin-top:1rem">
             <div style="display:flex;align-items:center;gap:.6rem">
-                <input type="checkbox" wire:model.defer="contact_recaptcha_enabled" id="recaptcha_on" style="width:16px;height:16px;accent-color:#ff5a1f">
-                <label for="recaptcha_on" style="font-size:.85rem;font-weight:500;color:#374151;cursor:pointer">{{ __('admin.recaptcha_enabled') }}</label>
+                <input type="checkbox" wire:model.defer="contact_recaptcha_enabled" id="recaptcha_on" style="width:16px;height:16px;accent-color:var(--cta)">
+                <label for="recaptcha_on" style="font-size:.85rem;font-weight:500;color:var(--text);cursor:pointer">{{ __('admin.recaptcha_enabled') }}</label>
             </div>
             {!! $fieldHelp('contact_recaptcha_enabled_help') !!}
         </div>
@@ -344,8 +344,8 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('reservation')">
     <div style="display:flex;justify-content:flex-end;margin-bottom:1.2rem"><x-filament::button type="submit" icon="heroicon-o-check-circle">{{ __('admin.save_settings') }}</x-filament::button></div>
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 .4rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.reservation_hold_duration') }}</h3>
-        <p style="font-size:.78rem;color:#9ca3af;margin:0 0 1rem">{{ __('admin.reservation_hold_duration_help') }}</p>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 .4rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.reservation_hold_duration') }}</h3>
+        <p style="font-size:.78rem;color:var(--muted);margin:0 0 1rem">{{ __('admin.reservation_hold_duration_help') }}</p>
         <div style="{{ $gridStyle }}">
             <div>
                 <label style="{{ $labelStyle }}">{{ __('admin.reservation_days') }}</label>
@@ -366,7 +366,7 @@ $fieldHelp = fn ($key) => '<p style="font-size:.7rem;color:#9ca3af;margin:.35rem
 <form wire:submit.prevent="save('about')">
     @include('filament.pages.partials.settings-action-bar')
     <div style="{{ $sectionStyle }}">
-        <h3 style="font-size:.9rem;font-weight:700;color:#111827;margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #f3f4f6">{{ __('admin.about_section') }}</h3>
+        <h3 style="font-size:.9rem;font-weight:700;color:var(--ink);margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-2)">{{ __('admin.about_section') }}</h3>
         <div style="max-width:220px;margin-bottom:1rem"><label style="{{ $labelStyle }}">{{ __('admin.years_experience') }}</label><input type="number" wire:model.defer="about_years" class="{{ $inputClass }}">{!! $fieldHelp('about_years_help') !!}</div>
         @include('filament.pages.partials.settings-translations', [
             'inputClass' => $inputClass,

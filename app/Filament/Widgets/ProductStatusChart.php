@@ -27,7 +27,7 @@ class ProductStatusChart extends ChartWidget
             'datasets' => [
                 [
                     'data'            => [$available, $reserved, $sold, $unavailable],
-                    'backgroundColor' => ['#22c55e', '#f59e0b', '#0b2147', '#e2e8f0'],
+                    'backgroundColor' => ['#298454', '#f59e0b', '#517eca', '#9aa6bf'],
                     'borderWidth'     => 0,
                     'hoverOffset'     => 6,
                 ],

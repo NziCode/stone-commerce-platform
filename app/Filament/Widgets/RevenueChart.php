@@ -59,8 +59,8 @@ class RevenueChart extends ChartWidget
                 [
                     'label'           => __('admin.confirmed_revenue'),
                     'data'            => $range->map(fn($d) => (int)($confirmed[$d] ?? 0))->toArray(),
-                    'borderColor'     => '#ff5a1f',
-                    'backgroundColor' => 'rgba(255,90,31,0.08)',
+                    'borderColor'     => '#f15a25',
+                    'backgroundColor' => 'rgba(241,90,37,0.08)',
                     'fill'            => true,
                     'tension'         => 0.4,
                     'yAxisID'         => 'y',
@@ -68,8 +68,8 @@ class RevenueChart extends ChartWidget
                 [
                     'label'           => __('admin.order_count'),
                     'data'            => $range->map(fn($d) => (int)($all[$d] ?? 0))->toArray(),
-                    'borderColor'     => '#0b2147',
-                    'backgroundColor' => 'rgba(11,33,71,0.05)',
+                    'borderColor'     => '#517eca',
+                    'backgroundColor' => 'rgba(81,126,202,0.05)',
                     'fill'            => false,
                     'tension'         => 0.4,
                     'yAxisID'         => 'y1',
