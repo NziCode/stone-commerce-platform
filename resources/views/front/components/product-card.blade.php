@@ -29,7 +29,7 @@
             <img src="{{ $product->medium_image_url }}"
                  alt="{{ $product->getTranslation('name', $locale) }}" loading="lazy">
             <span class="mt-pcard-status"
-                  style="color:{{ $product->status === 'available' ? '#1f9d55' : ($product->status === 'sold' ? '#e0473a' : '#e0a400') }}">
+                  data-status="{{ $product->status }}">
                 {{ $product->status_label }}
             </span>
             @include('front.components.sold-stamp', ['product' => $product])

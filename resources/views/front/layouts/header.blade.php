@@ -63,7 +63,7 @@
     </div>
 
     {{-- ═══ Main header ═══ --}}
-    <div class="mt-header header-sticky" data-bg-color="#00225a">
+    <div class="mt-header header-sticky">
         <div class="mt-container">
 
             <a href="{{ route('home') }}" class="mt-logo">
@@ -145,6 +145,7 @@
                 </div>
 
                 {{-- Language --}}
+                @include('components.theme-choice')
                 <div class="mt-lang">
                     <button type="button" class="mt-lang-btn" id="langBtn" onclick="toggleLangDropdown(event)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20z"/></svg>

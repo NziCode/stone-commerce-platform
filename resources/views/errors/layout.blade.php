@@ -1,15 +1,13 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ in_array(app()->getLocale(), ['fa','ar']) ? 'rtl' : 'ltr' }}">
 <head>
+    @include('components.theme-init')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title') — {{ \App\Models\Setting::get('site_name', config('app.name')) }}</title>
     <meta name="robots" content="noindex,nofollow">
     <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap">
 
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     @if(in_array(app()->getLocale(), ['fa','ar']))
@@ -20,10 +18,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/theme-modern.css') }}">
 
     <style>
-        :root{
-            --brand:#ff5a1f; --brand-2:#ff8a3d; --ink:#0b2147; --ink-2:#123a7a;
-            --stone-50:#f6f3ee; --stone-100:#efe9e0; --stone-500:#8a8071;
-        }
+
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         body{
             min-height:100vh; display:flex; flex-direction:column;
@@ -65,11 +60,11 @@
         }
         .err-btn-primary{
             background:linear-gradient(135deg,var(--brand),var(--brand-2));
-            color:#fff; box-shadow:0 12px 24px -10px rgba(255,90,31,.5);
+            color:var(--on-cta); box-shadow:0 12px 24px -10px rgba(255,90,31,.5);
         }
-        .err-btn-primary:hover{ transform:translateY(-2px); color:#fff; }
+        .err-btn-primary:hover{ transform:translateY(-2px); color:var(--on-cta); }
         .err-btn-outline{
-            background:#fff; color:var(--ink); border-color:rgba(11,33,71,.12);
+            background:var(--card); color:var(--ink); border-color:rgba(11,33,71,.12);
             box-shadow:0 2px 8px rgba(0,0,0,.06);
         }
         .err-btn-outline:hover{ border-color:var(--ink); transform:translateY(-2px); }
@@ -90,8 +85,10 @@
             .err-actions{ gap:.6rem; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('assets/css/en-tokens.css') }}">
 </head>
 <body>
+    @include('components.theme-choice')
     <div class="err-wrap">
         @yield('content')
     </div>
