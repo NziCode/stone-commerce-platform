@@ -241,15 +241,14 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
     </DataCard>}
     {write && mode === 'new' && <form key={draftVersion} ref={formRef} data-document-form data-unsaved={dirty || undefined} className="row g-2 align-items-start" onChange={() => setDirty(true)} onSubmit={create}>
       <div className="col-12 vstack gap-3">
-        <div className="document-status"><Badge status="draft"/></div>
-        <FormSection title="مشخصات سند" disabled={busy}>
+        <FormSection title="مشخصات سند" status={<Badge status="draft"/>} disabled={busy}>
           <SelectGroup label="نوع سند" name="kind" options={[['proforma','پیش‌فاکتور'],['invoice','فاکتور']]}/>
           {fields(['buyer_id','date'])}
           <Field label="ارز"><select name="currency_code"><option value="USD">دلار</option><option value="IRR">ریال</option><option value="EUR">یورو</option></select></Field>
           <SelectGroup label="نوع نرخ" name="rate_type" options={[['fixed','ثابت'],['floating','شناور']]}/>
           {fields(['rial_rate'])}
         </FormSection>
-        <fieldset className="border-0 p-0 mb-3" disabled={busy}>
+        <fieldset className="border-0 p-0 m-0" disabled={busy}>
           <Accounts data-full-width>{fields(['receivable_account_id','revenue_account_id','cost_account_id','inventory_account_id'])}</Accounts>
         </fieldset>
         <fieldset disabled={busy} className="card m-0">

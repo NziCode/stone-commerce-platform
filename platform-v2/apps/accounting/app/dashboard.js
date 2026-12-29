@@ -86,12 +86,12 @@ async function topDebtors(currency, signal) {
 function Positions({ title, data }) {
   return <div><section className="card h-100">
     <div className="card-header"><h2 className="card-title">{title}</h2></div>
-    <div className="table-responsive"><table className="table table-sm table-vcenter card-table">
+    {data.page.data.length ? <div className="table-responsive"><table className="table table-sm table-vcenter card-table">
       <thead><tr><th>طرف‌حساب یا سرفصل</th><th className="num">مانده</th></tr></thead>
       <tbody>{data.page.data.slice(0,5).map((row,index) => <tr key={index}><td>{row.party || row.account}</td>
         <td className="num"><bdi>{moneyWithUnit(row.balance_minor,row.currency)}</bdi></td></tr>)}</tbody>
     </table></div>
-    {!data.page.data.length && <EmptyState>مانده‌ای ثبت نشده است.</EmptyState>}
+    : <EmptyState>مانده‌ای ثبت نشده است.</EmptyState>}
   </section></div>
 }
 
@@ -152,8 +152,8 @@ export default function Dashboard({ operational }) {
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
       <div className="x-kpis">
         {['ماندهٔ نقدینگی','مطالبات','بدهی‌ها','چک‌های آتی'].map((label,index) =>
-          <section className="x-kpi" key={label}>
-            <div><strong>{index === 3 ? digits(cheques.length) : money(balance(index),currency)}</strong>
+          <section className={'x-kpi' + (index === 3 && overdue.length ? ' overdue' : '')} key={label}>
+            <div><strong className={index !== 3 && String(balance(index)).length >= 8 ? 'long-value' : undefined}>{index === 3 ? digits(cheques.length) : money(balance(index),currency)}</strong>
               <span>{label} {index !== 3 && ' · ' + currencies[currency]}</span></div>
             <i><Icon name={['bank','up','down','calendar'][index]}/></i>
           </section>)}

@@ -61,12 +61,22 @@ class StaticHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def check_fonts(page):
+    page.evaluate("document.fonts.ready")
+    wrong = page.locator("button,.btn,input,select,textarea,summary,dialog").evaluate_all(
+        """nodes => nodes.filter(el => !getComputedStyle(el).fontFamily.startsWith('Vazirmatn'))
+        .map(el => [el.tagName, el.className, getComputedStyle(el).fontFamily])"""
+    )
+    assert not wrong, wrong
+
+
 def exercise(browser, passwords):
     for role, portal in (("admin", "admin"), ("accountant", "accountant"), ("viewer", "accountant")):
         context = browser.new_context()
         try:
             page = context.new_page()
             page.goto(WEB_HOST)
+            check_fonts(page)
             page.get_by_label("نوع ورود").select_option(portal)
             page.get_by_label("ایمیل").fill(role + "@example.test")
             page.get_by_label("گذرواژه").fill(passwords[role])
@@ -79,9 +89,17 @@ def exercise(browser, passwords):
             else:
                 page.get_by_role("link", name="طرف‌حساب‌ها", exact=True).click()
                 expect(page.get_by_role("heading", name="طرف‌حساب‌ها")).to_be_visible()
+            check_fonts(page)
             if role == "accountant":
+                page.locator('a[href="#sales"]').click()
+                page.locator("[data-new-document]").click()
+                page.locator("[data-line]").first.wait_for()
+                check_fonts(page)
+                page.locator('a[href="#parties"]').click()
+                page.locator("#parties").wait_for()
                 assert page.evaluate(NEGATIVE_SCRIPT) == 419
                 page.get_by_role("button", name="طرف‌حساب جدید").click()
+                check_fonts(page)
                 page.get_by_label("کد طرف‌حساب").fill("B01-SMOKE")
                 page.get_by_label("نام فارسی").fill("طرف آزمایشی")
                 page.get_by_role("checkbox", name="مشتری").check()

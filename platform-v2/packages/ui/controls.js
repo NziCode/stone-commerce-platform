@@ -57,10 +57,10 @@ export function DataCard({ title, toolbar, action, footer, children }) {
 }
 
 export function FormGrid({ children }) {
-  return <div className="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-2 align-items-end">
+  return <div className="form-grid row row-cols-1 row-cols-md-2 row-cols-xl-4 g-2 align-items-start">
     {Children.map(Children.toArray(children).flatMap(child => isValidElement(child) && child.type === Fragment ? Children.toArray(child.props.children) : [child]), child => child == null || typeof child === 'boolean' ? null :
       <div className={isValidElement(child) && (child.type === FormSection || child.props['data-full-width']) ? 'w-100' :
-        isValidElement(child) && child.type === 'button' ? 'col align-self-end' : 'col'}>{child}</div>)}
+        isValidElement(child) && child.type === 'button' ? 'col form-grid-action' : 'col'}>{child}</div>)}
   </div>
 }
 
@@ -82,10 +82,10 @@ export function DocumentGrid({ columns, children, onKeyDown }) {
   </div>
 }
 
-export function FormSection({ title, children, disabled }) {
-  return <fieldset disabled={disabled} className="card card-body m-0">
-    {title && <legend className="card-title mb-3">{title}</legend>}
-    <FormGrid>{children}</FormGrid>
+export function FormSection({ title, status, children, disabled }) {
+  return <fieldset disabled={disabled} className="card form-section m-0">
+    {title && <div className="card-header"><h2 className="card-title">{title}</h2>{status}</div>}
+    <div className="card-body"><FormGrid>{children}</FormGrid></div>
   </fieldset>
 }
 
