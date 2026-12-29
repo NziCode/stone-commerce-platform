@@ -37,7 +37,7 @@ function field(key, options, action) {
     chequebook_id:{kind:'book',depends:{currency:'currency_code'}}, party_account_id:account(primary,{no_fund:1}),
     clearing_account_id:{...account(primary,{no_fund:1}),depends:{exclude:'party_account_id'}},
     deposit_account_id:{...account('asset',{no_fund:1}),depends:{exclude:'clearing_account_id',exclude_also:'party_account_id'}}, endorsee_account_id:account('liability',{no_fund:1})}
-  return options ? <label key={key}>{names[key]}<select name={key}>{Object.entries(options).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+  return options ? <label className="field" key={key}><span className="form-label">{names[key]}</span><select className="form-select" name={key}>{Object.entries(options).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
     : <ReferenceField key={key} name={key} label={names[key]} lookup={lookups[key]} required={key.endsWith('_account_id') && lookups[key]?.kind === 'account' && action !== 'transition'}/>
 }
 export default function Cheques({ permissions }) {
@@ -91,7 +91,7 @@ export default function Cheques({ permissions }) {
       <button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>
       {books.length > 0 && <ul>{books.map(book => <li key={book.id}>{book.label} · شناسه {book.id} · شماره‌های {book.first_number} تا {book.last_number}</li>)}</ul>}
       <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      <form className="m-0" key={action} onSubmit={submit}><FormSection disabled={busy}>{forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
+      <form className="m-0" key={action} onSubmit={submit}><FormSection title={forms[action][0]} disabled={busy}>{forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
         {!["book","reverse"].includes(action) && <Accounts data-full-width>{forms[action][1].split(' ').filter(key => key.endsWith('_account_id') && !['cash_account_id'].includes(key)).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}</Accounts>}
         {['received','issued'].includes(action) && <label className="field"><span className="form-label">تأیید دستی صادرکننده</span><select className="form-select" name="issuer_confirmed"><option value="">ثبت نشده</option><option value="yes">تأیید</option><option value="no">عدم تأیید</option></select></label>}
         <button className="btn btn-primary">ثبت</button>

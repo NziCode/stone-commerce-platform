@@ -67,7 +67,7 @@ export function FormGrid({ children }) {
 export function FilterRow({ children }) {
   const items = Children.toArray(children)
   const buttons = items.filter(child => isValidElement(child) && (child.type === 'button' || child.props.onClick || child.props.type === 'submit'))
-  return <div className="row g-2 align-items-end w-100">
+  return <div className="filter-row row g-2 align-items-start w-100">
     {items.filter(child => !buttons.includes(child)).map((child,index) => <div className="col-12 col-md" key={child.key || index}>{child}</div>)}
     {!!buttons.length && <div className="col-12 col-md-auto"><div className="d-flex flex-wrap gap-2">{buttons}</div></div>}
   </div>

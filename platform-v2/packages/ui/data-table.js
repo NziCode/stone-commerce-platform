@@ -22,6 +22,19 @@ export function TableTools({ card, title }) {
   useEffect(() => {
     const node = card.current
     function sync() {
+      // Keep mobile captions in sync with dynamic report columns.
+      if (!node.closest('#sales')) {
+        for (const grid of node.querySelectorAll('table')) {
+          const headings = Array.from(grid.tHead?.rows[0]?.cells || [], cell => cell.textContent.trim())
+          if (!headings.length) continue
+          grid.classList.add('mobile-table')
+          for (const body of grid.tBodies) {
+            for (const row of body.rows) {
+              Array.from(row.cells).forEach((cell,index) => { cell.dataset.caption = headings[index] || '' })
+            }
+          }
+        }
+      }
       const table = node.querySelector('table')
       const names = Array.from(table?.tHead?.rows[0]?.cells || [], cell => cell.textContent.trim())
       setColumns(old => JSON.stringify(old) === JSON.stringify(names) ? old : names)

@@ -137,7 +137,7 @@ export default function Purchases({ permissions }) {
       setDirty(true)
       const form = event.currentTarget
       requestAnimationFrame(() => updateEstimate(form))
-    }}><FormSection disabled={busy}>{headerKeys.filter(key => !key.endsWith('_account_id')).map(key => field(key, key === 'date' ? record?.jalali_date : record?.[key]))}
+    }}><FormSection title="مشخصات خرید" disabled={busy}>{headerKeys.filter(key => !key.endsWith('_account_id')).map(key => field(key, key === 'date' ? record?.jalali_date : record?.[key]))}
       <Accounts data-full-width>{headerKeys.filter(key => key.endsWith('_account_id')).map(key => field(key, record?.[key]))}</Accounts>
       <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency_code" defaultValue={record?.currency_code || 'IRR'}><option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
     </FormSection>

@@ -46,9 +46,10 @@ function Login({ onLogin }) {
     } finally { setBusy(false) }
   }
   return <main className="page tabler-accounting ledger login-page">
-    <aside className="login-brand"><span className="brand-plate"><BrandLogo/></span>
-      <p>حسابداری سنگ<small>فروش، خرید، دفترکل و چک‌ها در یک نگاه</small></p></aside>
+    <section className="login-panel">
+    <ThemeChoice/>
     <form className="login-sheet" onSubmit={submit}>
+      <span className="brand-plate"><BrandLogo/></span>
       <h1>ورود به حسابداری</h1>
       <p className="lead-in">با ایمیل و گذرواژهٔ خود وارد شوید.</p>
       <Field label="نوع ورود"><select name="portal"><option value="accountant">حسابدار یا مشاهده‌گر</option>
@@ -58,6 +59,11 @@ function Login({ onLogin }) {
       <Field label="گذرواژه"><input name="password" dir="ltr" type="password" autoComplete="current-password" required /></Field>
       <Toast message={message} error /><button className="btn btn-primary w-100 mt-2" disabled={busy}>ورود</button>
     </form>
+    </section>
+    <aside className="login-brand">
+      <div className="login-art" aria-hidden="true"><Icon name="box"/><Icon name="file"/><Icon name="chart"/></div>
+      <p>حسابداری سنگ<small>فروش، خرید، دفترکل و چک‌ها در یک نگاه</small></p>
+    </aside>
   </main>
 }
 
@@ -83,8 +89,8 @@ function EditParty({ record, onClose, onSaved }) {
       {fields.map(([id, label, max]) => <Field label={label} key={id}>{max === 2000
         ? <textarea name={id} maxLength={max} defaultValue={record?.data[id] ?? ''}/>
         : <input name={id} required={id === 'partyCode' || id === 'nameFa'} maxLength={max} dir={id === 'nameFa' ? 'rtl' : 'auto'} defaultValue={record?.data[id] ?? ''}/>}</Field>)}
-      <fieldset><legend>نوع طرف‌حساب</legend>{Object.entries(roleLabels).map(([id, text]) => <label key={id}><input type="checkbox" name="roles" value={id} defaultChecked={record?.data.roles.includes(id) || false} />{text}</label>)}</fieldset>
-      <label><input type="checkbox" name="active" defaultChecked={record?.data.active ?? true} /> فعال</label>
+      <fieldset data-full-width className="party-types"><legend className="form-label">نوع طرف‌حساب</legend>{Object.entries(roleLabels).map(([id, text]) => <label key={id}><input className="form-check-input" type="checkbox" name="roles" value={id} defaultChecked={record?.data.roles.includes(id) || false} />{text}</label>)}</fieldset>
+      <label><input className="form-check-input" type="checkbox" name="active" defaultChecked={record?.data.active ?? true} /> فعال</label>
       <Toast message={error} error /><div className="vstack gap-3"><button className="btn btn-primary" disabled={busy}>ذخیره</button></div>
     </FormGrid></form>
   </Modal>
@@ -245,7 +251,7 @@ export default function Accounting() {
     try { await request('/auth/logout',{method:'POST'}); setUser(null); setError(''); location.hash = 'home' }
     catch (cause) { setError(cause.message) }
   }
-  if (user === undefined) return <State kind="loading">در حال بررسی نشست…</State>
+  if (user === undefined) return <div className="accounting-loading" role="status">در حال بررسی نشست…</div>
   if (!user) return <Login onLogin={setUser}/>
   const permitted = groups.map(([label,links]) => [label,links.filter(([id, , , permission]) => user.permissions.includes(permission) && (id !== 'home' || user.role !== 'viewer'))])
   const requested = current === 'sales-new' ? 'sales' : current.split('/')[0]
