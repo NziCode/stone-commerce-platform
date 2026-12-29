@@ -71,12 +71,13 @@ def exercise(browser, passwords):
             page.get_by_label("ایمیل").fill(role + "@example.test")
             page.get_by_label("گذرواژه").fill(passwords[role])
             page.get_by_role("button", name="ورود", exact=True).click()
-            expect(page.get_by_role("heading", name="سامانه حسابداری سنگ")).to_be_visible(timeout=12000)
+            expect(page.get_by_role("navigation", name="منوی حسابداری")).to_be_visible(timeout=12000)
             expect(page.locator("html")).to_have_attribute("dir", "rtl")
             if role == "viewer":
-                expect(page.get_by_role("heading", name="مشاهده‌گر")).to_be_visible()
+                expect(page.get_by_text("مشاهده‌گر", exact=True)).to_be_visible()
                 expect(page.get_by_role("button", name="طرف‌حساب جدید")).to_have_count(0)
             else:
+                page.get_by_role("link", name="طرف‌حساب‌ها", exact=True).click()
                 expect(page.get_by_role("heading", name="طرف‌حساب‌ها")).to_be_visible()
             if role == "accountant":
                 assert page.evaluate(NEGATIVE_SCRIPT) == 419
@@ -86,11 +87,14 @@ def exercise(browser, passwords):
                 page.get_by_role("checkbox", name="مشتری").check()
                 page.get_by_role("button", name="ذخیره").click()
                 expect(page.get_by_text("طرف آزمایشی", exact=True)).to_be_visible()
+                page.get_by_role("row").filter(has_text="طرف آزمایشی").locator("summary").click()
                 page.get_by_role("button", name="ویرایش").click()
                 page.get_by_label("نام فارسی").fill("طرف ویرایش‌شده")
                 page.get_by_role("button", name="ذخیره").click()
                 expect(page.get_by_text("طرف ویرایش‌شده", exact=True)).to_be_visible()
-            page.get_by_role("button", name="خروج").click()
+            with page.expect_response(API_HOST + "/api/v1/auth/logout", timeout=60000) as logout:
+                page.get_by_role("button", name="خروج", exact=True).click()
+            assert logout.value.ok
             expect(page.get_by_role("heading", name="ورود به حسابداری")).to_be_visible()
             page.reload()
             expect(page.get_by_role("heading", name="ورود به حسابداری")).to_be_visible()

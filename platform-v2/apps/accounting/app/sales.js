@@ -209,7 +209,7 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
     if (row.net_minor != null) pageTotals.set(row.currency_code,(pageTotals.get(row.currency_code) ?? 0n) + BigInt(row.net_minor))
   }
   return <section dir="rtl">
-    <PageHeader title="فروش سنگ" description="پیش‌فاکتورها، فاکتورها و دریافت‌های فروش">
+    <PageHeader title={mode === 'new' ? 'سند فروش جدید' : 'فروش سنگ'} description="پیش‌فاکتورها، فاکتورها و دریافت‌های فروش">
       {write && mode !== 'new' && <Button variant="primary" icon="plus" data-new-document onClick={() => {setMode('new');setPreview(null)}}>سند فروش جدید</Button>}
       {mode === 'new' && <Button icon="arrow" onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. به فهرست برگردیم؟')) {setDirty(false);setMode('list')}}}>فهرست فروش</Button>}
     </PageHeader>
@@ -281,14 +281,19 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
       </Card></div>
     </form>}
     {sale && mode === 'list' && <article id="sale-detail" className="card card-body vstack gap-3 mt-3">
-      <h3>{sale.status === 'proforma' ? 'پیش‌فاکتور' : 'فاکتور'} {digits(sale.invoice_number ?? sale.proforma_number)} <Badge status={sale.status}/></h3>
-      <p>{sale.buyer?.name_fa} · <bdi>{displayDate(sale.jalali_date)}</bdi></p>
+      <h3 className="card-header">{sale.status === 'proforma' ? 'پیش‌فاکتور' : 'فاکتور'} {digits(sale.invoice_number ?? sale.proforma_number)} <Badge status={sale.status}/></h3>
+      <dl className="sale-facts">
+        <div><dt>خریدار</dt><dd>{sale.buyer?.name_fa}</dd></div>
+        <div><dt>تاریخ</dt><dd><bdi>{displayDate(sale.jalali_date)}</bdi></dd></div>
+        <div><dt>خالص</dt><dd>{displayMoney(sale.net_minor,sale.currency_code)}</dd></div>
+        <div><dt>مانده</dt><dd>{displayMoney(sale.outstanding_minor,sale.currency_code)}</dd></div>
+      </dl>
       <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr><th>سنگ</th><th>کد سنگ</th><th>وزن باسکول (گرم)</th><th>خالص</th><th>سود (ریال)</th></tr></thead>
         <tbody>{sale.lines.map(line => <tr key={line.id}><td>{line.name_fa}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td>
           <td>{number(line.weight_grams)}</td><td>{displayMoney(line.net_minor,sale.currency_code)}</td><td>{number(line.profit_irr)}</td></tr>)}</tbody></table></div>
-      <p>خالص {displayMoney(sale.net_minor,sale.currency_code)} · مانده {displayMoney(sale.outstanding_minor,sale.currency_code)}</p>
-      <a href={panelUrl('/sale-print/?id=' + sale.id)} target="_blank" rel="noopener">نمای چاپ</a>
-      {write && sale.status === 'proforma' && <button disabled={busy} onClick={() => save('/' + sale.id + '/post',{})}>تبدیل به فاکتور</button>}
+      <div className="d-flex flex-wrap gap-2"><a className="btn btn-outline-secondary" href={panelUrl('/sale-print/?id=' + sale.id)} target="_blank" rel="noopener">نمای چاپ</a>
+      {write && sale.status === 'proforma' && <button className="btn btn-primary" disabled={busy} onClick={() => save('/' + sale.id + '/post',{})}>تبدیل به فاکتور</button>}
+      </div>
       {write && sale.status === 'posted' && <form onSubmit={e => {e.preventDefault();save('/' + sale.id + '/allocations',formData(e))}}>
         <label className="field"><span className="form-label">منبع</span><select className="form-select" name="kind"><option value="fund">وجه نقد یا بانکی</option><option value="cheque">چک دریافتی</option></select></label>
         {fields(['source_id','amount_minor'],source('sale-source',sale.id),'',sale.currency_code)}<button className="btn btn-outline-secondary" disabled={busy}>تخصیص دریافت</button>

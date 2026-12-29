@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Button, Icon, State } from '../../../packages/ui/accounting'
+import { Badge, Button, Icon, PageHeader, State } from '../../../packages/ui/accounting'
 import { EmptyState } from '../../../packages/ui/controls'
 import { currencies, date, digits, money, moneyWithUnit } from '../../../packages/ui/values'
 import { request } from '../lib/api'
@@ -28,6 +28,12 @@ function reportingMonths() {
 
 function CashChart({ flows, currency }) {
   const node = useRef(null)
+  const [theme,setTheme] = useState(() => document.documentElement.dataset.theme)
+  useEffect(() => {
+    const sync = () => setTheme(document.documentElement.dataset.theme)
+    window.addEventListener('themechange',sync)
+    return () => window.removeEventListener('themechange',sync)
+  },[])
   const [failure,setFailure] = useState(false)
   const hasData = flows.some(month => month.totals.some(row => row.currency === currency && (BigInt(row.debit_minor || '0') !== 0n || BigInt(row.credit_minor || '0') !== 0n)))
   useEffect(() => {
@@ -43,19 +49,20 @@ function CashChart({ flows, currency }) {
     const maximum = series.flatMap(row => row.original).reduce((max,value) => BigInt(value) > max ? BigInt(value) : max, 1n)
     import('apexcharts').then(async ({default:ApexCharts}) => {
       if (cancelled) return
+      const token = name => getComputedStyle(host).getPropertyValue('--' + name).trim()
       chart = new ApexCharts(host, {
-        chart:{type:'bar',height:180,fontFamily:'Vazirmatn',toolbar:{show:false},animations:{enabled:false}},
-        colors:['#0b2147','#c9972f'], stroke:{colors:['#0b2147','#4a4438'],width:1}, dataLabels:{enabled:false},
+        chart:{foreColor:token('muted'),background:'transparent',type:'bar',height:180,fontFamily:'Vazirmatn',toolbar:{show:false},animations:{enabled:false}},
+        colors:[token('info'),token('cta')], stroke:{width:0}, dataLabels:{enabled:false},
         series:series.map(({name,original}) => ({name,data:original.map(value => Number(BigInt(value) * 10000n / maximum) / 100)})),
         xaxis:{categories:flows.map(month => date(month.label))},
         yaxis:{labels:{show:false}},
-        tooltip:{y:{formatter:(_, {seriesIndex,dataPointIndex}) => moneyWithUnit(series[seriesIndex].original[dataPointIndex],currency)}},
-        grid:{strokeDashArray:4},
+        tooltip:{theme,y:{formatter:(_, {seriesIndex,dataPointIndex}) => moneyWithUnit(series[seriesIndex].original[dataPointIndex],currency)}},
+        grid:{borderColor:token('line'),strokeDashArray:4},
       })
       await chart.render()
     }).catch(() => { if (!cancelled) setFailure(true) })
     return () => { cancelled = true; chart?.destroy() }
-  },[flows,currency,hasData])
+  },[flows,currency,hasData,theme])
   if (!hasData) return <EmptyState>گردش وجهی در این بازه ثبت نشده است.</EmptyState>
   return <><div className="overflow-hidden" role="img" aria-label="نمودار ورود و خروج وجه به تفکیک ماه" ref={node}/>
     {failure && <State kind="error">رسم نمودار انجام نشد.</State>}</>
@@ -138,32 +145,23 @@ export default function Dashboard({ operational }) {
     : [['#reports','chart','گزارش‌های مالی',true],['#statements','file','صورتحساب‌ها']]
 
   return <>
-    <h1 className="home-welcome">سلام، به حسابداری سنگ خوش آمدید</h1>
-    <div className="chip-row">{chips.map(([href,icon,label,primary]) =>
-      <a key={href} href={href} className={'chip-btn' + (primary ? ' primary' : '')}><Icon name={icon}/>{label}</a>)}</div>
+    <PageHeader title="نمای کلی" description="خلاصهٔ حساب‌ها و اسناد امروز">
+      <a className="btn btn-primary" href={chips[0][0]}><Icon name={chips[0][1]}/>{operational ? 'سند فروش جدید' : chips[0][2]}</a>
+    </PageHeader>
     {error ? <State kind="error">دریافت گزارش‌ها انجام نشد. <Button onClick={() => {setError(false);setRetry(retry+1)}}>تلاش دوباره</Button></State>
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
-      <div className="home-grid">
-        <section className="home-card">
-          <h2>ماندهٔ نقدینگی
-            <select className="form-select" aria-label="ارز" value={currency} onChange={event => setCurrency(event.target.value)}>{Object.entries(currencies).map(([code,label]) => <option key={code} value={code}>{label}</option>)}</select>
-          </h2>
-          <div className="home-big"><bdi className="figure-total">{money(balance(0),currency)}</bdi><small>{currencies[currency]}</small></div>
-          <div className={'home-delta ' + delta(0)[0]}>{delta(0)[1]}</div>
-          <CashChart flows={results.flows} currency={currency}/>
-        </section>
-        <section className="home-card">
-          <h2>موقعیت حساب‌ها</h2>
-          {[[1,'مطالبات','از طرف‌حساب‌ها'],[2,'بدهی‌ها','به طرف‌حساب‌ها']].map(([index,name,note]) =>
-            <div className="acct-row" key={name}><div>{name}<small>{note}</small></div>
-              <div><bdi>{money(balance(index),currency)}</bdi><small className={'home-delta ' + delta(index)[0]}>{delta(index)[1]}</small></div></div>)}
-          <div className="acct-row"><div>چک‌های آتی<small>{digits(overdue.length)} گذشته · {digits(dueToday.length)} امروز</small></div>
-            <div>{digits(cheques.length)} <small>فقره</small></div></div>
-          <div className="acct-row"><div>اسناد امروز<small>ثبت‌شده در دفترکل</small></div><div>{digits(results.documents.today)}</div></div>
-        </section>
+      <div className="x-kpis">
+        {['ماندهٔ نقدینگی','مطالبات','بدهی‌ها','چک‌های آتی'].map((label,index) =>
+          <section className="x-kpi" key={label}>
+            <div><strong>{index === 3 ? digits(cheques.length) : money(balance(index),currency)}</strong>
+              <span>{label} {index !== 3 && ' · ' + currencies[currency]}</span></div>
+            <i><Icon name={['bank','up','down','calendar'][index]}/></i>
+          </section>)}
       </div>
-
-      <div className="home-section">نیازمند اقدام <span>فقط آنچه توجه شما را می‌خواهد</span></div>
+      <div className="home-grid"><div>
+      <section className="card">
+        <div className="card-header"><h2 className="card-title">نیازمند اقدام</h2>
+          <span>{digits(overdue.length)} چک گذشته · {digits(dueToday.length)} امروز</span></div>
       {dueToday.length > 0 && <div className="queue-row"><i className="q-dot"/><div>{digits(dueToday.length)} چک امروز سررسید می‌شود
         <small>برای وصول یا پرداخت بررسی کنید</small></div><a className="btn btn-primary" href="#cheques">بررسی چک‌ها</a></div>}
       {debtors?.currency === currency && !debtors.error && debtors.rows.length > 0 && <div className="queue-row"><i className="q-dot wait"/>
@@ -175,18 +173,36 @@ export default function Dashboard({ operational }) {
         <span>چک {row.party} از سررسید <bdi>{date(row.due_on)}</bdi> گذشته است — <bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></span>
         <a className="btn" href="#cheques">رسیدگی</a></div>)}
 
-      <div className="home-section">آخرین اسناد <span>دفترکل این ماه</span></div>
-      {results.documents.recent.length ? <div className="home-card p-0"><table className="table table-sm table-vcenter">
+      </section>
+      <section className="card">
+        <div className="card-header"><h2 className="card-title">دسترسی سریع</h2></div>
+        <div className="x-tiles">{chips.map(([href,icon,label]) =>
+          <a key={href} href={href}><Icon name={icon}/>{label}</a>)}</div>
+      </section>
+      <section className="card"><div className="card-header"><h2 className="card-title">آخرین اسناد</h2><span>دفترکل این ماه · {digits(results.documents.today)} سند امروز</span></div>
+      {results.documents.recent.length ? <div className="table-responsive"><table className="table table-sm table-vcenter">
         <thead><tr><th scope="col">شمارهٔ سند</th><th scope="col">تاریخ</th></tr></thead>
         <tbody>{results.documents.recent.map(row => <tr key={row.journal_id}><td>{digits(row.journal_id)}</td><td><bdi>{date(row.jalali_date)}</bdi></td></tr>)}</tbody>
       </table></div> : <EmptyState>سندی در بازهٔ گزارش وجود ندارد.</EmptyState>}
 
-      <div className="home-section">نزدیک‌ترین سررسیدها <span><a href="#cheques">مشاهده‌ی همه</a></span></div>
-      {cheques.length ? <div className="home-card p-0"><table className="table table-sm table-vcenter">
+      </section>
+      </div><div>
+      <section className="card">
+        <div className="card-header"><h2 className="card-title">موقعیت حساب‌ها</h2>
+          <select className="form-select" aria-label="ارز" value={currency} onChange={event => setCurrency(event.target.value)}>{Object.entries(currencies).map(([code,label]) => <option key={code} value={code}>{label}</option>)}</select>
+        </div>
+        {['نقدینگی','مطالبات','بدهی‌ها'].map((name,index) =>
+          <div className="acct-row" key={name}><b>{name}</b><span className={delta(index)[0]}>{delta(index)[1]}</span></div>)}
+        <CashChart flows={results.flows} currency={currency}/>
+      </section>
+      <section className="card"><div className="card-header"><h2 className="card-title">نزدیک‌ترین سررسیدها</h2> <span><a href="#cheques">مشاهده‌ی همه</a></span></div>
+      {cheques.length ? <div className="table-responsive"><table className="table table-sm table-vcenter">
         <thead><tr><th>طرف‌حساب</th><th>سررسید</th><th className="num">مبلغ</th><th>وضعیت</th></tr></thead>
         <tbody>{cheques.slice(0,5).map(row => <tr key={row.id}><td>{row.party}</td><td><bdi>{date(row.due_on)}</bdi></td>
           <td className="num"><bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></td><td><Badge status={row.status}/></td></tr>)}</tbody>
       </table></div> : <EmptyState>چک آتی در گزارش وجود ندارد.</EmptyState>}
+      </section>
+      </div></div>
       <div className="home-grid mt-3">
         {debtors?.currency === currency && !debtors.error && <Positions title="پنج بدهکار با بیشترین مانده" data={{page:{data:debtors.rows}}}/>}
         <Positions title="ریز مطالبات" data={results.snapshots[1]}/>

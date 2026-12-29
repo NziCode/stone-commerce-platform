@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { EmptyState, Field, Modal } from './controls'
 import { ascii, currencies, digits, fromMinor, normalizeDecimal, number, toMinor } from './values'
 export { ascii, currencies, date, digits, displayCell, money, moneyWithUnit, number } from './values'
@@ -32,19 +32,19 @@ export { StatusBadge as Badge }
 export function Button({ icon, children, variant = 'secondary', ...props }) {
   return <button className={'btn ' + (({primary:'btn-primary',secondary:'btn-outline-secondary',danger:'btn-danger',ghost:'btn-ghost-secondary'}[variant] || 'btn-outline-secondary'))} {...props}>{icon && <Icon name={icon}/>} {children}</button>
 }
+export const HeaderTools = createContext(null)
+
 export function PageHeader({ title, description, pretitle, children }) {
-  return <header className="page-header mb-3">
-    <div className="row g-3 align-items-center">
-      <div className="col">
-        <ol className="breadcrumb mb-1" aria-label="مسیر صفحه">
-          <li className="breadcrumb-item"><a href="#home">حسابداری</a></li>
-          <li className="breadcrumb-item active" aria-current="page">{title}</li>
-        </ol>
-        {pretitle && <div className="page-pretitle">{pretitle}</div>}
-        <h1 className="page-title">{title}</h1>
-        {description && <div className="text-secondary mt-1">{description}</div>}
+  const tools = useContext(HeaderTools)
+  return <header className="band d-print-none">
+    <div className="util">{tools}</div>
+    <div className="crumbs" aria-label="مسیر صفحه"><a href="#home">حسابداری</a> / {title}</div>
+    <div className="band-row">
+      <div>{pretitle && <div>{pretitle}</div>}
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
       </div>
-      {children && <div className="col-12 col-sm-auto ms-auto">{children}</div>}
+      {children && <div className="acts">{children}</div>}
     </div>
   </header>
 }

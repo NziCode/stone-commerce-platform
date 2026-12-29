@@ -5,7 +5,7 @@ import { WorkspaceTools } from '../../../packages/ui/workspace-tools'
 import { ReferencePicker as QuickReference } from './reference-picker'
 import { DataCard, FilterRow, EmptyState, Field, FormGrid, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
 import Image from 'next/image'
-import { Button, Icon, PageHeader, State, StatusBadge } from '../../../packages/ui/accounting'
+import { HeaderTools, Button, Icon, PageHeader, State, StatusBadge } from '../../../packages/ui/accounting'
 import Dashboard from './dashboard'
 import { panelUrl, request } from '../lib/api'
 import Finance from './finance'
@@ -204,6 +204,17 @@ const groups = [
 const sections = {parties:Parties,purchases:Purchases,sales:Sales,expenses:Expenses,waybills:Waybills,
   finance:Finance,cheques:Cheques,statements:ReportPanel,reports:ReportPanel}
 
+function ThemeChoice() {
+  const [mode,setMode] = useState(() => document.documentElement.dataset.preference)
+  return <div className="theme-choice" role="group" aria-label="ظاهر">
+    {[['light','روشن'],['dark','تیره'],['system','سیستم']].map(([value,label]) =>
+      <button type="button" key={value} aria-pressed={mode === value} onClick={() => {
+        setMode(value)
+        window.dispatchEvent(new CustomEvent('themechoice',{detail:value}))
+      }}>{label}</button>)}
+  </div>
+}
+
 export default function Accounting() {
   const [user,setUser] = useState(undefined)
   const [error,setError] = useState('')
@@ -241,10 +252,8 @@ export default function Accounting() {
   const screen = permitted.flatMap(([,links]) => links).find(([id]) => id === requested)
   const active = screen?.[0] ?? (user.role === 'viewer' ? 'statements' : 'home')
   const Component = sections[active]
-  return <main className={'page tabler-accounting ledger' + (menu ? ' rail-open' : '')}>
-    <header className="shell-bar d-print-none">
-      <button type="button" className="btn rail-toggle" aria-label="منوی صفحه‌ها" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}>☰</button>
-      <a href="#home" className="shell-brand" aria-label="نمای کلی"><BrandLogo/></a>
+  const tools = <>
+      <button type="button" className="menu-toggle" aria-label="منوی صفحه‌ها" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}>☰</button>
       <WorkspaceTools links={permitted.flatMap(([,links]) => links)} references={close => <>
         {permitted.some(([,links]) => links.some(([id]) => id === 'sales')) &&
           <QuickReference name="global_sale" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => {
@@ -255,27 +264,38 @@ export default function Accounting() {
             if (id) {location.hash = 'parties/' + id;close()}
           }}/>}
       </>}/>
-      <div className="shell-user"><b>{userRoles[user.role]}</b><Button icon="exit" onClick={logout}>خروج</Button></div>
-    </header>
-    <nav className="rail d-print-none" id="accounting-navigation" aria-label="منوی حسابداری">
+  </>
+  return <main className={'page tabler-accounting ledger' + (menu ? ' menu-open' : '')}>
+    {menu && <button className="menu-scrim" aria-label="بستن منو" onClick={() => setMenu(false)}/>}
+    <nav className="side d-print-none" id="accounting-navigation" aria-label="منوی حسابداری">
+      <div className="side-heading">
+        <a href="#home" className="brand" aria-label="نمای کلی" onClick={() => setMenu(false)}><BrandLogo/></a>
+        <button type="button" className="menu-close" aria-label="بستن منوی حسابداری" onClick={() => setMenu(false)}>×</button>
+      </div>
       {permitted.filter(([,links]) => links.length).map(([label,links]) =>
-        <div className="rail-group" key={label} role="group" aria-label={label}><span className="rail-label">{label}</span>
+        <div className="side-group" key={label} role="group" aria-label={label}><span className="navg">{label}</span>
           {links.map(([id,title,icon]) =>
-            <a key={id} className="rail-link" href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
+            <a key={id} className="side-link" href={'#'+id} onClick={() => setMenu(false)} aria-current={id === active ? 'page' : undefined}>
               <Icon name={icon}/><span>{title}</span>
             </a>)}
         </div>)}
+      <div className="side-foot">
+        <ThemeChoice/>
+        <div><b>{userRoles[user.role]}</b><Button icon="exit" onClick={logout}>خروج</Button></div>
+      </div>
     </nav>
-    <div className="workspace"><div className="sheet-width">
-      <Toast message={error} error/>
-      {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
-      {Component && <>
-        {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
-        <div id={['reports','statements'].includes(active) ? undefined : active}>
-          <Component key={current} permissions={user.permissions} statements={active === 'statements'}
-            admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'} initialId={current.match(/^(?:sales|parties)\/(\d+)$/)?.[1]}/>
-        </div>
-      </>}
-    </div></div>
+    <HeaderTools.Provider value={tools}>
+      <div className="workspace">
+        <Toast message={error} error/>
+        {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
+        {Component && <>
+          {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
+          <div id={['reports','statements'].includes(active) ? undefined : active}>
+            <Component key={current} permissions={user.permissions} statements={active === 'statements'}
+              admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'} initialId={current.match(/^(?:sales|parties)\/(\d+)$/)?.[1]}/>
+          </div>
+        </>}
+      </div>
+    </HeaderTools.Provider>
   </main>
 }
