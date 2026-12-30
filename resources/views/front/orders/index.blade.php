@@ -19,7 +19,7 @@
                     <div style="overflow-x:auto">
                         <table class="table mb-0" style="min-width:600px">
                             <thead>
-                                <tr style="background:var(--ink);color:#fff">
+                                <tr style="background:var(--chrome);color:#fff">
                                     @foreach([__('messages.order_number') ?? '#', __('messages.date') ?? 'Date', __('messages.total'), __('messages.status'), __('messages.payment_method'), ''] as $th)
                                         <th style="padding:.85rem 1.2rem;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:0">{{ $th }}</th>
                                     @endforeach
@@ -27,21 +27,12 @@
                             </thead>
                             <tbody>
                             @foreach($orders as $order)
-                                @php
-                                    $statusColor = match($order->status) {
-                                        'confirmed','delivered' => 'background:#e9f9ef;color:#1f9d55',
-                                        'pending','processing' => 'background:#fff8e1;color:#e0a400',
-                                        'cancelled'            => 'background:#fdecea;color:#e0473a',
-                                        'shipped'              => 'background:#e8f1fd;color:#123a7a',
-                                        default                => 'background:var(--stone-100);color:var(--stone-700)',
-                                    };
-                                @endphp
                                 <tr style="border-bottom:1px solid var(--stone-100)">
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle;font-weight:700;color:var(--ink)">{{ $order->order_number }}</td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle;font-size:.84rem;color:var(--stone-500)">{{ $order->created_at->format('Y/m/d') }}</td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle;font-weight:700">{{ $order->formatted_total }}</td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle">
-                                        <span style="display:inline-flex;align-items:center;border-radius: 3px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;{{ $statusColor }}">{{ $order->status_label }}</span>
+                                        @include('front.components.order-status', ['record' => $order])
                                     </td>
                                     <td style="padding:.9rem 1.2rem;vertical-align:middle">
                                         <span style="display:inline-flex;align-items:center;border-radius: 3px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;background:{{ $order->payment_type === 'online' ? '#e9f9ef;color:#1f9d55' : '#e8f1fd;color:#123a7a' }}">

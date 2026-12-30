@@ -117,11 +117,19 @@ class AdminPanelProvider extends PanelProvider
                     $siteName = \App\Models\Setting::get('site_name', config('app.name'));
                     $siteLogo = \App\Models\Setting::get('site_logo');
 
+                    $caption = app()->getLocale() === 'fa'
+                        ? 'مدیریت محصولات و سفارش‌های سنگ'
+                        : 'Manage stone products and orders';
+
                     $logoHtml = $siteLogo
                         ? '<img src="' . asset($siteLogo) . '" alt="' . e($siteName) . '" class="admin-login-logo-img">'
                         : '<span class="admin-login-logo-fallback">' . mb_strtoupper(mb_substr(trim($siteName), 0, 2)) . '</span>';
 
                     return new \Illuminate\Support\HtmlString('
+                        <aside class="admin-login-brand">
+                            <img src="' . asset('assets/images/logo/white.svg') . '" alt="EN Trading">
+                            <p>' . $caption . '</p>
+                        </aside>
                         <div class="admin-login-header">
                             <div class="admin-login-logo">' . $logoHtml . '</div>
                             <span class="admin-login-eyebrow">

@@ -22,21 +22,12 @@
                 <div class="col-lg-8 mb-8 mb-lg-0">
 
                     {{-- Header bar --}}
-                    @php
-                        $statusColor = match($order->status) {
-                            'confirmed','delivered' => '#e9f9ef;color:#1f9d55',
-                            'pending','processing' => '#fff8e1;color:#e0a400',
-                            'cancelled'            => '#fdecea;color:#e0473a',
-                            'shipped'              => '#e8f1fd;color:#123a7a',
-                            default                => 'var(--stone-100);color:var(--stone-700)',
-                        };
-                    @endphp
-                    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;border-radius:var(--radius) var(--radius) 0 0;padding:1.2rem 1.5rem;margin-bottom:0">
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--chrome);color:#fff;border-radius:var(--radius) var(--radius) 0 0;padding:1.2rem 1.5rem;margin-bottom:0">
                         <div>
                             <span style="font-size:.75rem;opacity:.65;display:block;margin-bottom:.15rem">{{ __('messages.order_number') ?? 'Order' }}</span>
                             <strong style="font-size:1.1rem">{{ $order->order_number }}</strong>
                         </div>
-                        <span style="border-radius: 3px;font-size:.75rem;font-weight:700;padding:.4rem .9rem;background:{{ $statusColor }}">{{ $order->status_label }}</span>
+                        @include('front.components.order-status', ['record' => $order])
                     </div>
 
                     {{-- Order items --}}
@@ -84,14 +75,6 @@
                         <div class="sidebar-widget" style="margin-bottom:1.4rem">
                             <h5 class="sidebar-title">{{ __('messages.payment_status') ?? 'Payment Status' }}</h5>
                             @foreach($order->payments as $payment)
-                                @php
-                                    $pColor = match($payment->status) {
-                                        'paid'    => 'background:#e9f9ef;color:#1f9d55',
-                                        'pending' => 'background:#fff8e1;color:#e0a400',
-                                        'failed'  => 'background:#fdecea;color:#e0473a',
-                                        default   => 'background:var(--stone-100);color:var(--stone-700)',
-                                    };
-                                @endphp
                                 <div style="display:flex;justify-content:space-between;align-items:center;background:var(--stone-50);border-radius: 3px;padding:.9rem 1rem;margin-bottom:.6rem">
                                     <div>
                                         <strong style="font-size:.88rem;color:var(--ink);display:block">{{ $payment->type === 'online' ? (__('messages.online_payment') ?? 'Online') : (__('messages.receipt_payment') ?? 'Receipt') }}</strong>
@@ -103,7 +86,7 @@
                                             </a>
                                         @endif
                                     </div>
-                                    <span style="border-radius: 3px;font-size:.7rem;font-weight:700;padding:.3rem .75rem;{{ $pColor }}">{{ $payment->status_label }}</span>
+                                    @include('front.components.order-status', ['record' => $payment])
                                 </div>
                             @endforeach
                         </div>

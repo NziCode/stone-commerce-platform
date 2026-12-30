@@ -7,7 +7,7 @@
     <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:1rem">
         @foreach($activeLangs as $lang)
             <button type="button" @click="loc = '{{ $lang->code }}'"
-                :style="'display:inline-flex;align-items:center;padding:.4rem .8rem;border-radius:7px;border:none;cursor:pointer;font-size:.76rem;font-weight:600;font-family:inherit;transition:all .15s;' + (loc === '{{ $lang->code }}' ? 'background:var(--cta);color:var(--card)' : 'color:var(--muted);background:var(--line-2)')">
+                :style="'display:inline-flex;align-items:center;padding:.4rem .8rem;border-radius:7px;border:none;cursor:pointer;font-size:.76rem;font-weight:600;font-family:inherit;transition:all .15s;' + (loc === '{{ $lang->code }}' ? 'background:var(--cta);color:var(--on-cta)' : 'color:var(--muted);background:var(--line-2)')">
                 {{ $lang->native_name }}
             </button>
         @endforeach

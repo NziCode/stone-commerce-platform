@@ -102,7 +102,7 @@
                                         <strong style="display:block;font-size:.85rem;color:var(--ink);line-height:1.4">
                                             {{ Str::limit($event->getTranslation('title', $locale), 50) }}
                                         </strong>
-                                        <span style="font-size:.72rem;color:var(--brand)">
+                                        <span style="font-size:.72rem;color:var(--info)">
                                             {{ $event->date_text }}
                                         </span>
                                     </a>

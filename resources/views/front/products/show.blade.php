@@ -15,10 +15,10 @@
     };
 
     $statusMap = [
-        'available'   => ['bg' => '#e9f9ef', 'color' => '#1f9d55'],
-        'reserved'    => ['bg' => '#fff8e1', 'color' => '#e0a400'],
+        'available'   => ['bg' => 'var(--ok-bg)', 'color' => 'var(--ok)'],
+        'reserved'    => ['bg' => 'var(--warn-bg)', 'color' => 'var(--warn)'],
         'sold'        => ['bg' => 'var(--stone-100)', 'color' => 'var(--stone-500)'],
-        'unavailable' => ['bg' => '#fdecea', 'color' => '#e0473a'],
+        'unavailable' => ['bg' => 'var(--bad-bg)', 'color' => 'var(--bad)'],
     ];
     $s = $statusMap[$product->status] ?? $statusMap['unavailable'];
 
@@ -494,7 +494,7 @@
                         </div>
 
                         {{-- Contact CTA --}}
-                        <div class="pd-contact" style="background:var(--ink);border-radius:var(--radius);padding:1.4rem 1.5rem;text-align:center">
+                        <div class="pd-contact" style="background:var(--chrome);border-radius:var(--radius);padding:1.4rem 1.5rem;text-align:center">
                             <div style="width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;margin:0 auto .8rem">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                             </div>

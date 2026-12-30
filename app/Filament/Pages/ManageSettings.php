@@ -23,6 +23,11 @@ class ManageSettings extends Page
         return __('admin.settings');
     }
 
+    public function getTitle(): string
+    {
+        return static::getNavigationLabel();
+    }
+
     public static function getNavigationGroup(): ?string
     {
         return __('admin.settings');
