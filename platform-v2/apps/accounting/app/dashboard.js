@@ -6,6 +6,7 @@ import { EmptyState } from '../../../packages/ui/controls'
 import { currencies, date, digits, money, moneyWithUnit } from '../../../packages/ui/values'
 import { request } from '../lib/api'
 
+const monthNames = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند']
 const snapshotNames = ['liquidity','receivables','payables']
 const jalali = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
   timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit',
@@ -54,7 +55,7 @@ function CashChart({ flows, currency }) {
         chart:{foreColor:token('muted'),background:'transparent',type:'bar',height:180,fontFamily:'Vazirmatn',toolbar:{show:false},animations:{enabled:false}},
         colors:[token('info'),token('cta')], stroke:{width:0}, dataLabels:{enabled:false},
         series:series.map(({name,original}) => ({name,data:original.map(value => Number(BigInt(value) * 10000n / maximum) / 100)})),
-        xaxis:{categories:flows.map(month => date(month.label))},
+        xaxis:{categories:flows.map(month => monthNames[Number(month.label.slice(-2))-1])},
         yaxis:{labels:{show:false}},
         tooltip:{theme,y:{formatter:(_, {seriesIndex,dataPointIndex}) => moneyWithUnit(series[seriesIndex].original[dataPointIndex],currency)}},
         grid:{borderColor:token('line'),strokeDashArray:4},
@@ -138,7 +139,7 @@ export default function Dashboard({ operational }) {
   const delta = index => {
     const value = balance(index)
     const previous = BigInt(results?.previous[index]?.totals.find(row => row.currency === currency)?.balance_minor ?? '0')
-    return value === previous ? ['flat','بدون تغییر نسبت به ابتدای ماه'] : value > previous ? ['up','افزایش نسبت به ابتدای ماه'] : ['down','کاهش نسبت به ابتدای ماه']
+    return value === previous ? ['flat','بدون تغییر نسبت به ابتدای ماه'] : value > previous ? [index === 2 ? 'down' : 'up','افزایش نسبت به ابتدای ماه'] : [index === 2 ? 'up' : 'down','کاهش نسبت به ابتدای ماه']
   }
   const chips = operational
     ? [['#sales-new','plus','فروش',true],['#purchases','plus','خرید'],['#expenses','plus','هزینه'],['#finance','bank','دفترکل و بانک'],['#cheques','calendar','چک‌ها'],['#reports','chart','گزارش‌ها']]

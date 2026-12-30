@@ -1,6 +1,6 @@
 'use client'
 
-import { Pagination } from '../../../packages/ui/accounting'
+import { PageHeader, Pagination } from '../../../packages/ui/accounting'
 
 import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
@@ -20,7 +20,7 @@ const expenseChoices = {id:{kind:'category'},parent_id:{kind:'category',params:{
 const field=(key,required=false,lookup=expenseChoices[key],currency) =>
   <ReferenceField currency={currency} key={key} name={key} label={labels[key]} required={required} lookup={lookup}/>
 const read=e=>Object.fromEntries([...new FormData(e.currentTarget)].filter(([,v])=>v!==''))
-export default function Expenses({permissions}) {
+export default function Expenses({ title, permissions }) {
   const [filterVersion,setFilterVersion]=useState(0)
   const [rows,setRows]=useState(null)
   const [filters,setFilters]=useState('')
@@ -55,9 +55,12 @@ export default function Expenses({permissions}) {
       setMessage('ثبت شد.')
     })
   }
-  return <section className="vstack gap-3" dir="rtl">
+  return <>
+    <PageHeader title={title}>
+      <button className="btn btn-primary" disabled={busy} onClick={()=>run(async()=>setCategories((await request('/expense-categories')).data.rows))}>نمایش دسته‌ها</button>
+    </PageHeader>
+    <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    <button className="btn btn-outline-secondary" disabled={busy} onClick={()=>run(async()=>setCategories((await request('/expense-categories')).data.rows))}>نمایش دسته‌ها</button>
     <ul>{categories.map(c=><li key={c.id}>{c.id} · {c.label}{c.parent_id ? ' · والد '+c.parent_id : ''}{!c.is_active?' · غیرفعال':''}</li>)}</ul>
     {write && <>
       <form className="m-0" onSubmit={e=>{e.preventDefault();const {id,...body}=read(e);body.is_active=body.is_active==='1'
@@ -99,4 +102,5 @@ export default function Expenses({permissions}) {
         {field('date',true)}<button className="btn btn-danger" disabled={busy}>معکوس‌کردن هزینه</button></FormGrid></div></form>}
     </article>}
   </section>
+  </>
 }

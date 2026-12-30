@@ -96,7 +96,7 @@ function EditParty({ record, onClose, onSaved }) {
   </Modal>
 }
 
-function Parties({ permissions, initialId }) {
+function Parties({ title, permissions, initialId }) {
   const [items, setItems] = useState([])
   const [next, setNext] = useState('')
   const [filterVersion,setFilterVersion] = useState(0)
@@ -166,8 +166,12 @@ function Parties({ permissions, initialId }) {
     } catch (cause) { setArchive(null); setError(cause.message) }
     finally { setBusy(false) }
   }
-  return <section className="vstack gap-3">
-    <DataCard title="دفتر طرف‌حساب" action={permissions.includes('parties.create') && <Button variant="primary" icon="plus" data-new-document onClick={() => setEditor({})}>طرف‌حساب جدید</Button>} toolbar={<>
+  return <>
+    <PageHeader title={title}>
+      {permissions.includes('parties.create') && <Button variant="primary" icon="plus" data-new-document onClick={() => setEditor({})}>طرف‌حساب جدید</Button>}
+    </PageHeader>
+    <section className="vstack gap-3">
+    <DataCard title="دفتر طرف‌حساب" toolbar={<>
     <form key={filterVersion} className="w-100 m-0" onSubmit={search}><FilterRow>
       <Field label="نام یا کد" search><input name="q" defaultValue={filters.get('q') || ''} maxLength={191} /></Field>
       <Field label="نوع"><select name="role" defaultValue={filters.get('role') || ''}><option value="">همه</option>{Object.entries(roleLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></Field>
@@ -192,6 +196,7 @@ function Parties({ permissions, initialId }) {
     {editor && <EditParty key={editor.record?.data.id || 'new'} record={editor.record} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setMessage('طرف‌حساب ذخیره شد.'); load(filter) }}/>}
     {archive && <Modal title="بایگانی طرف‌حساب" onClose={() => setArchive(null)}><p>بایگانی «{archive.data.nameFa}» را تأیید می‌کنید؟</p><button className="btn btn-danger" disabled={busy} onClick={remove}>تأیید بایگانی</button></Modal>}
   </section>
+  </>
 }
 
 const groups = [
@@ -295,9 +300,9 @@ export default function Accounting() {
         <Toast message={error} error/>
         {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
         {Component && <>
-          {active !== 'sales' && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
+          {['waybills','statements','reports'].includes(active) && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
           <div id={['reports','statements'].includes(active) ? undefined : active}>
-            <Component key={current} permissions={user.permissions} statements={active === 'statements'}
+            <Component title={screen?.[1]} key={current} permissions={user.permissions} statements={active === 'statements'}
               admin={!user.permissions.includes('waybills.manage')} initialForm={current === 'sales-new'} initialId={current.match(/^(?:sales|parties)\/(\d+)$/)?.[1]}/>
           </div>
         </>}

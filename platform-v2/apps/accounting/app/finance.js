@@ -1,5 +1,6 @@
 'use client'
 
+import { PageHeader } from '../../../packages/ui/accounting'
 import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { moneyWithUnit, displayCell } from '../../../packages/ui/values'
@@ -41,7 +42,7 @@ const financeLookup = (name, action) => {
 const field = ([name,label,options], action) => options ? <label className="field" key={name}><span className="form-label">{label}</span><select className="form-select" name={name}>{options.map(value => <option key={value} value={value}>{labels[value] || value}</option>)}</select></label> : <ReferenceField key={name} name={name} label={label} required={action !== 'report' && ['ledger_account_id', 'account_id'].includes(name.split('.').at(-1))} lookup={financeLookup(name,action)} fundName={action === 'movements' ? 'fund_id' : undefined}/>
 const values = form => Object.fromEntries([...new FormData(form)].filter(([, value]) => value !== ''))
 
-export default function Finance({ permissions }) {
+export default function Finance({ title, permissions }) {
   const [action, setAction] = useState('accounts')
   const [lineCount, setLineCount] = useState(2)
   const [reportFormKey,setReportFormKey] = useState(0)
@@ -50,6 +51,7 @@ export default function Finance({ permissions }) {
   const [result, setResult] = useState(null)
   const [reference, setReference] = useState(null)
   const [message, setMessage] = useState('')
+  const [workbookName, setWorkbookName] = useState('')
   const [busy, setBusy] = useState(false)
   const canWrite = permissions.includes('ledger.write')
   async function perform(task) {
@@ -95,11 +97,14 @@ export default function Finance({ permissions }) {
       setResult(data)
     })
   }
-  return <section className="vstack gap-3" dir="rtl">
+  return <>
+    <PageHeader title={title}>
+      {canWrite && <button className="btn btn-primary" disabled={busy} onClick={() => perform(async () => setReference((await request('/finance/reference')).data))}>نمایش مراجع حسابداری</button>}
+    </PageHeader>
+    <section className="vstack gap-3" dir="rtl">
 
     <p role="status">{message}</p>
     {canWrite && <>
-      <button className="btn btn-outline-secondary align-self-start" disabled={busy} onClick={() => perform(async () => setReference((await request('/finance/reference')).data))}>نمایش مراجع حسابداری</button>
       {reference && <ul>{[...reference.accounts, ...reference.periods, ...reference.funds].map((row, i) => <li key={i}>{row.code || row.jalali_year || row.kind} · {row.name_fa || row.name} · شناسه {row.id}</li>)}</ul>}
       <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(commands).filter(([key]) => key !== 'reverse' || permissions.includes('ledger.reverse')).map(([key,[label]]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <form data-document-form className="m-0" key={action} onSubmit={submit}>
@@ -118,7 +123,7 @@ export default function Finance({ permissions }) {
           const { data } = await request('/finance/chart/import', { method:'POST', body })
           setMessage('ردیف معتبر: ' + data.valid_rows + ' · خطا: ' + data.errors.map(row => row.row).join('، '))
         })
-      }}><div className="card card-body"><FormGrid><label className="field"><span className="form-label">فایل سرفصل</span><input className="form-control" type="file" name="workbook" accept=".xml" required /></label><button className="btn btn-outline-secondary" disabled={busy}>اعتبارسنجی</button><button className="btn btn-outline-secondary" disabled={busy} value="save">ورود قطعی</button></FormGrid></div></form>
+      }}><div className="card card-body"><FormGrid><label className="field"><span className="form-label">فایل سرفصل</span><span className="workbook-picker"><input type="file" name="workbook" accept=".xml" required onChange={event => setWorkbookName(event.target.files[0]?.name ?? '')}/><span>انتخاب فایل</span><bdi>{workbookName || 'فایلی انتخاب نشده'}</bdi></span></label><button className="btn btn-outline-secondary" disabled={busy}>اعتبارسنجی</button><button className="btn btn-outline-secondary" disabled={busy} value="save">ورود قطعی</button></FormGrid></div></form>
     </>}
     
     <DataCard title="گزارش گردش" toolbar={<form className="w-100 m-0" key={reportFormKey} onSubmit={query}><FilterRow>
@@ -129,9 +134,9 @@ export default function Finance({ permissions }) {
       <button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setReportFormKey(reportFormKey+1);setResult(null)}}>پاک‌کردن فیلتر</button>
     </FilterRow></form>}>
     {result && <><p>{report === 'bank' && 'مانده آغاز: ' + moneyWithUnit(result.opening_minor,bankCurrency || result.rows[0]?.currency) + ' · مانده پایان: ' + moneyWithUnit(result.closing_minor,bankCurrency || result.rows[0]?.currency)}</p>
-      {result.rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{Object.keys(result.rows[0]).map(key => <th key={key}>{({id:'شناسه',journal_id:'شناسه سند',account_id:'سرفصل',party_id:'طرف‌حساب',currency:'ارز',debit_minor:'بدهکار',credit_minor:'بستانکار',balance_minor:'مانده',rial_minor:'معادل ریال',usd_minor:'معادل دلار',effective_on:'تاریخ میلادی',jalali_date:'تاریخ شمسی',number:'شماره',missing_usd:'تعداد بدون نرخ دلار'})[key]}</th>)}</tr></thead><tbody>{result.rows.map((row,i) => <tr key={i}>{Object.entries(row).map(([key,value]) => <td key={key}>{displayCell(key,value,row)}</td>)}</tr>)}</tbody></table></div> : <EmptyState>گردشی یافت نشد.</EmptyState>}</>}
+      {result.rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{Object.keys(result.rows[0]).map(key => <th key={key}>{({id:'شناسه',journal_id:'شناسه سند',account_id:'سرفصل',party_id:'طرف‌حساب',currency:'ارز',debit_minor:'بدهکار',credit_minor:'بستانکار',balance_minor:'مانده',rial_minor:'معادل ریال',usd_minor:'معادل دلار',effective_on:'تاریخ میلادی',jalali_date:'تاریخ شمسی',number:'شماره',missing_usd:'تعداد بدون نرخ دلار'})[key]}</th>)}</tr></thead><tbody>{result.rows.map((row,i) => <tr key={i}>{Object.entries(row).map(([key,value]) => <td key={key}><bdi dir={key.endsWith('_minor') ? 'ltr' : 'auto'}>{displayCell(key,value,row)}</bdi></td>)}</tr>)}</tbody></table></div> : <EmptyState>گردشی یافت نشد.</EmptyState>}</>}
     {!result && <EmptyState>نوع گزارش و فیلترها را انتخاب کنید.</EmptyState>}
     </DataCard>
   </section>
+  </>
 }
-

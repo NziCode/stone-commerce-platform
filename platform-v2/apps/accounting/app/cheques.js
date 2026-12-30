@@ -1,6 +1,6 @@
 'use client'
 
-import { StatusBadge } from '../../../packages/ui/accounting'
+import { PageHeader, StatusBadge } from '../../../packages/ui/accounting'
 
 import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
@@ -40,7 +40,7 @@ function field(key, options, action) {
   return options ? <label className="field" key={key}><span className="form-label">{names[key]}</span><select className="form-select" name={key}>{Object.entries(options).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
     : <ReferenceField key={key} name={key} label={names[key]} lookup={lookups[key]} required={key.endsWith('_account_id') && lookups[key]?.kind === 'account' && action !== 'transition'}/>
 }
-export default function Cheques({ permissions }) {
+export default function Cheques({ title, permissions }) {
   const [action, setAction] = useState('received')
   const [calendarKey,setCalendarKey] = useState(0)
   const [rows, setRows] = useState([])
@@ -85,10 +85,13 @@ export default function Cheques({ permissions }) {
       run(() => download('/finance/cheques?' + params))
     } else run(async () => setRows((await request('/finance/cheques?' + params)).data.rows))
   }
-  return <section className="vstack gap-3" dir="rtl">
+  return <>
+    <PageHeader title={title}>
+      {edit && <button className="btn btn-primary" disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>}
+    </PageHeader>
+    <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
     {edit && <>
-      <button className="btn btn-outline-secondary" disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>
       {books.length > 0 && <ul>{books.map(book => <li key={book.id}>{book.label} · شناسه {book.id} · شماره‌های {book.first_number} تا {book.last_number}</li>)}</ul>}
       <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <form className="m-0" key={action} onSubmit={submit}><FormSection title={forms[action][0]} disabled={busy}>{forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
@@ -109,5 +112,5 @@ export default function Cheques({ permissions }) {
         <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td><StatusBadge status={row.status} label={statuses[row.status]}/></td></tr>)}</tbody>
     </table></div> : <EmptyState>چکی برای این فیلتر یافت نشد.</EmptyState>}</DataCard>
   </section>
+  </>
 }
-

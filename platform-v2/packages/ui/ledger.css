@@ -136,14 +136,8 @@ body:has(.ledger), .ledger.page { background:var(--bg); color:var(--text); font-
 .acct-row span { color:var(--muted); font-size:12px; }
 .acct-row .up, .all-clear { color:var(--ok); }
 .acct-row .down, .exception-row { color:var(--bad); }
-.ledger .x-kpi > div { min-width:0; }
-.x-kpi:has(.long-value) { container-type:inline-size; }
-.x-kpi .long-value { font-size:clamp(12px,10cqi,26px); white-space:nowrap; }
-@media (max-width:1650px) {
-  .x-kpi:has(.long-value) { position:relative; }
-  .x-kpi:has(.long-value) i { position:absolute; inset-inline-end:12px; bottom:10px; padding:4px; width:28px; height:28px; }
-  .x-kpi:has(.long-value) span { display:block; padding-inline-end:24px; }
-}
+.ledger .x-kpi > div { min-width:0; flex:1; container-type:inline-size; }
+.x-kpi .long-value { font-size:clamp(10px,10.8cqi,26px); white-space:nowrap; }
 .ledger .home-grid select { width:auto; min-height:34px; font-size:13px; }
 
 /* Lists */
@@ -238,10 +232,10 @@ body:has(.ledger), .ledger.page { background:var(--bg); color:var(--text); font-
   .band .acts { position:fixed; bottom:0; inset-inline:0; background:var(--card); padding:10px 14px; z-index:10; }
   .band .acts .btn { flex:1; }
   .ledger .workspace:has(.acts) { padding-bottom:84px; }
-  .ledger .workspace:has([data-document-form]) .acts { position:static; padding:0; background:none; }
-  .ledger .workspace:has([data-document-form]) { padding-bottom:0; }
-  .ledger .workspace:has([data-document-form]) .band-row { display:block; }
-  .ledger .workspace:has([data-document-form]) .acts .btn { flex:none; margin-top:10px; min-height:32px; font-size:12px; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) .acts { position:static; padding:0; background:none; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) { padding-bottom:0; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) .band-row { display:block; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) .acts .btn { flex:none; margin-top:10px; min-height:32px; font-size:12px; }
   .home-grid { grid-template-columns:100%; gap:14px; }
   .x-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .x-kpi { padding:12px; min-height:78px; gap:5px; }
@@ -324,7 +318,7 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
 .ledger .workspace .vstack.gap-3 { gap:18px !important; }
 .ledger .workspace :is(p[role=status],ul):empty { display:none; }
 .ledger .workspace .vstack > :is(button.btn,.field,ul:not(.pagination),p:not(:empty)) { align-self:start; }
-.ledger .workspace .vstack > .field { width:min(100%,480px); }
+.ledger .workspace .vstack > .field { width:100%; }
 .ledger .workspace .vstack > .field, .ledger .workspace .vstack > ul:not(.pagination):not(:empty) {
   padding:16px 20px; background:var(--card); box-shadow:var(--shadow); border:1px solid var(--line); border-radius:14px; margin:0;
 }
@@ -411,3 +405,21 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
   .print-document .print-brand { print-color-adjust:exact; }
   .print-document .table { table-layout:fixed; overflow-wrap:anywhere; }
 }
+
+.ledger .field, .ledger .field .form-select, .ledger form select.form-select { width:100%; min-width:0; max-width:100%; }
+.ledger .workspace .vstack > .field { align-self:stretch; }
+.ledger .workbook-picker {
+  position:relative; display:flex; align-items:center; gap:10px; min-height:44px;
+  background:var(--field); color:var(--muted); border:1px solid var(--field-line); border-radius:10px;
+}
+.workbook-picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.workbook-picker > span { padding:10px; background:var(--btn2); color:var(--on-btn2); border-radius:9px; white-space:nowrap; }
+.workbook-picker bdi { overflow-wrap:anywhere; }
+.workbook-picker:focus-within { outline:3px solid var(--cta); }
+@media screen and (max-width:767px) {
+  .print-document.card:has(.sale-print-scroll) { min-width:0; max-width:100vw; }
+  .sale-print-scroll { display:block; min-width:0; width:100%; overflow-x:auto; }
+  .sale-print-scroll .table { min-width:640px; }
+}
+
+.ledger .apexcharts-legend-text { color:var(--text) !important; }

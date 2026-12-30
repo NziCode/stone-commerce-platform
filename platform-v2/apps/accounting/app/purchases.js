@@ -2,7 +2,7 @@
 
 import { DataCard, DocumentGrid, FilterRow, Field, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
-import { Pagination, StatusBadge } from '../../../packages/ui/accounting'
+import { PageHeader, Pagination, StatusBadge } from '../../../packages/ui/accounting'
 import { date as displayDate, moneyWithUnit, digits, currencies } from '../../../packages/ui/values'
 
 import { useEffect, useState } from 'react'
@@ -27,7 +27,7 @@ const field = (name, value, prefix = '', required = true, lookup = choices[name]
   <ReferenceField currency={currency} key={name} name={prefix+name} label={fields[name]} required={required} defaultValue={value} lookup={lookup}/>
 const read = form => Object.fromEntries(new FormData(form))
 
-export default function Purchases({ permissions }) {
+export default function Purchases({ title, permissions }) {
   const canWrite = permissions.includes('purchases.write')
   const [detail, setDetail] = useState(null)
   const [list, setList] = useState(null)
@@ -120,9 +120,13 @@ export default function Purchases({ permissions }) {
     })
   }
   const record = detail?.data
-  return <section className="vstack gap-3" dir="rtl">
+  return <>
+    <PageHeader title={title}>
+      {canWrite && <button className="btn btn-primary" data-new-document disabled={busy} onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. سند جدید باز شود؟')) {setDirty(false);setDetail(null);setLineCount(1);setEstimate(null);setDraftVersion(version => version + 1);setEditing(true)}}}>پیش‌نویس جدید</button>}
+    </PageHeader>
+    <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    <DataCard title="اسناد خرید" action={canWrite && <button className="btn btn-primary" data-new-document disabled={busy} onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. سند جدید باز شود؟')) {setDirty(false);setDetail(null);setLineCount(1);setEstimate(null);setDraftVersion(version => version + 1);setEditing(true)}}}>پیش‌نویس جدید</button>} toolbar={<>
+    <DataCard title="اسناد خرید" toolbar={<>
 <form className="w-100 m-0" onSubmit={event => {event.preventDefault();run(() => page())}}><FilterRow>
         <Field label="کد سنگ" search><input value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
         <button className="btn btn-outline-secondary" disabled={busy}>نمایش خریدها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
@@ -203,5 +207,5 @@ export default function Purchases({ permissions }) {
       </FormGrid></div></form>}
     </>}
   </section>
+  </>
 }
-

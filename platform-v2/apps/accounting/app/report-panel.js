@@ -39,7 +39,7 @@ function DataTable({ rows, fields }) {
     <thead><tr>{columns.map(key => <th scope="col" key={key}>{labels[key]}</th>)}</tr></thead>
     <tbody>{rows.map((row,index) => <tr key={row.id ?? index}>{columns.map(key => {
       const value = row[key]
-      return <td key={key}><bdi>{Object.hasOwn(words, value) ? words[value] : displayCell(key,value,row)}</bdi></td>
+      return <td key={key}><bdi dir={key.endsWith('_minor') ? 'ltr' : 'auto'}>{Object.hasOwn(words, value) ? words[value] : displayCell(key,value,row)}</bdi></td>
     })}</tr>)}</tbody>
   </table></div>
 }
