@@ -73,9 +73,12 @@ body:has(.ledger), .ledger.page { background:var(--bg); color:var(--text); font-
     linear-gradient(160deg,var(--chrome-2),var(--chrome) 70%);
 }
 .band ~ * { position:relative; }
-.band-row { align-items:flex-end; }
+.band-row { --subtitle-height:21px; align-items:flex-end; }
 .band h1 { margin:8px 0 6px; font-size:28px; font-weight:850; line-height:1.4; color:inherit; }
-.band-row p { margin:0; font-size:14px; line-height:21px; color:var(--subtle); }
+.band-row p { margin:0; font-size:14px; line-height:var(--subtitle-height); color:var(--subtle); }
+@media (min-width:992px) {
+  .band-row:has(> .acts) h1:last-child { padding-block-end:var(--subtitle-height); }
+}
 .crumbs { display:flex; gap:8px; color:var(--on-chrome-muted); font-size:12.5px; line-height:19px; margin-inline-end:220px; }
 .crumbs a { color:inherit; }
 .util { position:absolute; inset-inline-end:32px; top:20px; }
