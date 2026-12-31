@@ -27,7 +27,7 @@ def copy_tree(source, target):
 
 
 def build(stage, php, node, composer):
-    env = {**os.environ, 'NEXT_PUBLIC_REMOTE_TRIAL': '1', 'NEXT_PUBLIC_ACCOUNTING_API': '/trial/api/v1',
+    env = {**os.environ, 'NEXT_PUBLIC_REMOTE_TRIAL': '1', 'NEXT_PUBLIC_PANEL_BASE': '/trial', 'NEXT_PUBLIC_ACCOUNTING_API': '/trial/api/v1',
            'NEXT_PUBLIC_ACCOUNTING_LOGO': '', 'NEXT_TELEMETRY_DISABLED': '1', 'COMPOSER_DISABLE_NETWORK': '1'}
     private = stage / 'private'
     private.mkdir()

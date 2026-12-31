@@ -1,7 +1,7 @@
 const endpoint = process.env.NEXT_PUBLIC_ACCOUNTING_API || 'http://localhost:8000/api/v1'
 
 export const apiUrl = path => endpoint + path
-export const panelUrl = path => (process.env.NEXT_PUBLIC_REMOTE_TRIAL === '1' ? '/trial' : '') + path
+export const panelUrl = path => (process.env.NEXT_PUBLIC_PANEL_BASE || '') + path
 
 export async function request(path, { method = 'GET', body, etag, idempotencyKey, signal } = {}) {
   const headers = { Accept: 'application/json' }

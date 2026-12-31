@@ -8,7 +8,7 @@ import '../../../packages/ui/accounting.css'
 import '../../../packages/ui/tabler-accounting.css'
 import '../../../packages/ui/ledger.css'
 
-export const metadata = { title: 'حسابداری | سامانه سنگ', icons: { icon: (process.env.NEXT_PUBLIC_REMOTE_TRIAL === '1' ? '/trial' : '') + '/brand/en-white.svg' } }
+export const metadata = { title: 'حسابداری | سامانه سنگ', icons: { icon: (process.env.NEXT_PUBLIC_PANEL_BASE || '') + '/brand/en-white.svg' } }
 
 // The static export must resolve the system preference before hydration.
 const themeScript = `(() => {
