@@ -6,9 +6,11 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 
 ini_set('display_errors', '0');
-$private = '/home/CPANEL_USER/pilot-next/trial-private';
+$private = '/home/CPANEL_USER/accounting-app';
+$host = 'accounting.en-tradinggroup.com';
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');
-if (! str_starts_with($path, '/trial/api/v1/')
+if (strtolower($_SERVER['HTTP_HOST'] ?? '') !== $host
+    || ! str_starts_with($path, '/api/v1/')
     || preg_match('~(?:^|/)(?:home|admin)(?:/|$)~i', $path)
     || ($_SERVER['HTTPS'] ?? '') !== 'on') {
     http_response_code(404);
@@ -20,14 +22,17 @@ try {
     if (! is_file($private.'/storage/app/b13-ready')) {
         throw new RuntimeException('Trial unavailable.');
     }
-    $_ENV['APP_DEBUG'] = $_SERVER['APP_DEBUG'] = 'false';
+    // Values set here win over .env, so a wrong copy of it cannot widen the address.
+    foreach (['APP_DEBUG' => 'false', 'APP_URL' => 'https://'.$host, 'SESSION_PATH' => '/', 'SANCTUM_STATEFUL_DOMAINS' => $host] as $key => $value) {
+        $_ENV[$key] = $_SERVER[$key] = $value;
+    }
     require $private.'/vendor/autoload.php';
     require $private.'/guard.php';
     $app = require $private.'/bootstrap/app.php';
     $kernel = $app->make(Kernel::class);
     $kernel->bootstrap();
-    checkTrialConfig();
-    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/trial/index.php';
+    checkTrialConfig('');
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
     $request = Request::capture();
     $app->handleRequest($request);
 } catch (Throwable) {

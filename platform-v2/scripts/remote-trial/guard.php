@@ -7,7 +7,7 @@ function trialDatabaseName(mixed $name): bool
     return is_string($name) && preg_match('/\A[A-Za-z0-9_]+_trial\z/', $name) === 1;
 }
 
-function checkTrialConfig(string $base = '/trial'): void
+function checkTrialConfig(string $base = ''): void
 {
     $url = parse_url((string) config('app.url'));
     $host = ($url['host'] ?? '').(isset($url['port']) ? ':'.$url['port'] : '');
