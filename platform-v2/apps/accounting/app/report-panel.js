@@ -4,7 +4,7 @@ import { DataCard, FilterRow, Field, FormGrid, EmptyState } from '../../../packa
 
 import { displayCell } from '../../../packages/ui/values'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NumericField, Pagination } from '../../../packages/ui/accounting'
 import { ReferencePicker } from './reference-picker'
 import { apiUrl, download, request } from '../lib/api'
@@ -52,6 +52,18 @@ export default function ReportPanel({ statements = false }) {
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
   const isStatement = mode === 'statement'
+  const today = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
+  const asOf = ['year','month','day'].map(k=>today.find(p=>p.type===k).value).join('-')
+  useEffect(()=>{
+    const params = new URLSearchParams({to:asOf})
+    if(statements && mode!=='statement') params.set('side',mode)
+    const target = (statements?'/party-statements/balances':'/reports/'+mode)+'?'+params
+    const controller=new AbortController()
+    request(target,{signal:controller.signal}).then(({data})=>{
+      if(!controller.signal.aborted){setResult(data);setApplied(target)}
+    }).catch(e=>{if(!controller.signal.aborted)setError(e.message)})
+    return ()=>controller.abort()
+  },[mode,statements,filterVersion,asOf])
 
   async function run(task) {
     setBusy(true)
@@ -64,9 +76,9 @@ export default function ReportPanel({ statements = false }) {
     event.preventDefault()
     const filters = getQuery(event.currentTarget)
     const partyId = filters.get('party_id')
-    if (isStatement && !partyId) { setError('طرف‌حساب را انتخاب کنید.'); return }
+
     filters.delete('party_id')
-    const path = statements ? (isStatement ? '/party-statements/' + partyId : '/party-statements/balances') : '/reports/' + mode
+    const path = statements ? (isStatement && partyId ? '/party-statements/' + partyId : '/party-statements/balances') : '/reports/' + mode
     if (statements && !isStatement) filters.set('side',mode)
     const target = path + '?' + filters
     setResult(null)
@@ -83,10 +95,10 @@ export default function ReportPanel({ statements = false }) {
       setMode(event.target.value); setResult(null); setApplied(null); setError('')
     }}>{Object.entries(statements ? {statement:'صورتحساب طرف',debit:'بدهکاران',credit:'بستانکاران'} : reports)
       .map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
-    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FilterRow>{isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}} required/>}
+    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FilterRow>{isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}}/>}
       {(isStatement || (!statements && !snapshots.includes(mode))) &&
         <NumericField name="from" kind="date" label="از تاریخ شمسی" required={false}/>}
-      <NumericField name="to" kind="date" required={false} label={snapshots.includes(mode) || (statements && !isStatement) ? 'تاریخ مبنا (شمسی)' : 'تا تاریخ شمسی'}/>
+      <NumericField name="to" kind="date" defaultValue={asOf} required={false} label={snapshots.includes(mode) || (statements && !isStatement) ? 'تاریخ مبنا (شمسی)' : 'تا تاریخ شمسی'}/>
       {(statements || !rialViews.includes(mode)) && <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency"><option value="">همه</option>
         <option value="IRR">ریال</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>}
       {['liquidity','payables','receivables','cash-flow'].includes(mode) && <ReferencePicker name="account_id" label="سرفصل" lookup={{kind:"report-account",params:{type:mode==="payables"?"liability":mode==="receivables"?"asset":undefined}}}/>}
@@ -105,11 +117,11 @@ export default function ReportPanel({ statements = false }) {
     </div>}>
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">در حال دریافت…</p>}
-    {!result && !busy && !error && <EmptyState>فیلترهای مورد نظر را اعمال کنید.</EmptyState>}
+    {!result && !busy && !error && <EmptyState>در حال دریافت گزارش…</EmptyState>}
     {result && <>
       {result.party && <div className="card-header"><h3 className="card-title">{result.party.name_fa}</h3></div>}
       {result.totals.length > 0 && <><div className="card-header"><h3 className="card-title">جمع کل فیلتر</h3></div><DataTable rows={result.totals}/></>}
-      <div className="card-header"><h3 className="card-title">ردیف‌ها</h3></div><DataTable rows={result.page.data} fields={isStatement ? statementKeys : undefined}/>
+      <div className="card-header"><h3 className="card-title">ردیف‌ها</h3></div><DataTable rows={result.page.data} fields={result.party ? statementKeys : undefined}/>
     </>}
     </DataCard>
   </section>

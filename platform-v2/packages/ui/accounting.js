@@ -107,7 +107,7 @@ export function NumericField({ name, label, defaultValue = '', required = true, 
     isMoney ? fromMinor(defaultValue, fieldCurrency) : String(defaultValue))
   const stored = isDate ? value.replaceAll('/', '-') : isMoney ? toMinor(value, fieldCurrency) : value
   const displayed = isDate ? digits(value) : value.split('.').map((part, i) => i ? digits(part) : part ? number(part) : '').join('٫')
-  return <Field label={label} hint={isDate ? 'نمونه ۱۴۰۵/۰۱/۰۱' : undefined} addon={isMoney ? currencies[fieldCurrency] : undefined}>
+  return <Field label={label} addon={isMoney ? currencies[fieldCurrency] : undefined}>
     <input ref={input} dir="ltr" inputMode={isDate ? 'text' : 'decimal'} autoComplete="off"
       placeholder={isDate ? '۱۴۰۵/۰۱/۰۱' : undefined} value={displayed} required={required}
       pattern={isDate ? '[۰-۹]{4}/[۰-۹]{2}/[۰-۹]{2}' : isMoney ?

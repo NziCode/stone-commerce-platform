@@ -6,7 +6,7 @@ import { PageHeader } from '../../../packages/ui/accounting'
 
 import { DataCard, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
-import { date as displayDate, moneyWithUnit } from '../../../packages/ui/values'
+import { date as displayDate, moneyWithUnit, digits } from '../../../packages/ui/values'
 
 import { useState, useEffect } from 'react'
 import { Accounts, ReferenceField, account, fund, party, source } from './reference-picker'
@@ -23,6 +23,7 @@ const field=(key,required=false,lookup=expenseChoices[key],currency) =>
   <ReferenceField currency={currency} key={key} name={key} label={labels[key]} required={required} lookup={lookup}/>
 const read=e=>Object.fromEntries([...new FormData(e.currentTarget)].filter(([,v])=>v!==''))
 export default function Expenses({ title, permissions, initialQuery, initialId }) {
+  const [pane,setPane] = useState('')
   const search = useList('/expenses',initialQuery)
   const rows = search.result
   const [detail,setDetail]=useState(null)
@@ -50,24 +51,27 @@ export default function Expenses({ title, permissions, initialQuery, initialId }
       const result=(await request(path,{method:'POST',body,idempotencyKey:key})).data
       setPending(null)
       await open(path==='/expenses'?result.id:detail.id)
+      setPane('')
       search.reload()
       setMessage('ثبت شد.')
     })
   }
   return <>
     <PageHeader title={title}>
-      <button className="btn btn-primary" disabled={busy} onClick={()=>run(async()=>setCategories((await request('/expense-categories')).data.rows))}>نمایش دسته‌ها</button>
+      {pane && <button className="btn btn-outline-secondary" onClick={()=>setPane('')}>بازگشت به فهرست</button>}
+      <button className="btn btn-outline-secondary" disabled={busy} onClick={()=>{setPane('categories');run(async()=>setCategories((await request('/expense-categories')).data.rows))}}>نمایش دسته‌ها</button>
+      {write && pane!=='new' && <button className="btn btn-primary" data-new-document onClick={()=>setPane('new')}>هزینه جدید</button>}
     </PageHeader>
     <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    <ul>{categories.map(c=><li key={c.id}>{c.id} · {c.label}{c.parent_id ? ' · والد '+c.parent_id : ''}{!c.is_active?' · غیرفعال':''}</li>)}</ul>
-    {write && <>
+    {pane==='categories' && <>    <ul>{categories.map(c=><li key={digits(c.id)}>{digits(c.id)} · {c.label}{c.parent_id ? ' · والد '+digits(c.parent_id) : ''}{!c.is_active?' · غیرفعال':''}</li>)}</ul>{write && <>
       <form className="m-0" onSubmit={e=>{e.preventDefault();const {id,...body}=read(e);body.is_active=body.is_active==='1'
         run(async()=>{await request('/expense-categories'+(id?'/'+id:''),{method:id?'PATCH':'POST',body})
           setCategories((await request('/expense-categories')).data.rows);setMessage('دسته ذخیره شد.')})}}>
         <FormSection disabled={busy} title="ایجاد یا ویرایش دسته">{field('id')}{field('label',true)}{field('parent_id')}
         <label className="field"><span className="form-label">وضعیت</span><select className="form-select" name="is_active"><option value="1">فعال</option><option value="0">غیرفعال</option></select></label><button className="btn btn-outline-secondary">ذخیره دسته</button></FormSection>
-      </form>
+    </form></>}</>}
+    {write && pane==='new' && <>
       <form data-document-form className="m-0" onSubmit={e=>{e.preventDefault();command('/expenses',read(e))}}><FormSection disabled={busy} title="ثبت هزینه">
         {field('category_id',true,{kind:'category',params:{active:1}})}{['date','description','amount_minor','rial_rate'].map(k=>field(k,true))}
         {['product_id','warehouse_reference'].map(k=>field(k))}
@@ -79,7 +83,7 @@ export default function Expenses({ title, permissions, initialQuery, initialId }
         <button data-save className="btn btn-primary">ثبت قطعی</button></FormSection></form>
     </>}
     
-    <DataCard title="گردش هزینه‌ها" toolbar={<ListSearch list={search} count={rows?.page.total} placeholder="شرح هزینه یا کد سنگ">
+    {!pane && !detail && <DataCard title="گردش هزینه‌ها" toolbar={<ListSearch list={search} count={rows?.page.total} placeholder="شرح هزینه یا کد سنگ">
       {['from','to','category_id','product_id'].map(k=>field(k))}
     </ListSearch>} footer={<ListFooter list={search} page={rows?.page}/>}>
       {rows?.page.data.length ? <div className="table-responsive"><table className="table table-vcenter card-table table-hover">
@@ -89,9 +93,9 @@ export default function Expenses({ title, permissions, initialQuery, initialId }
         <td>{row.party_name ?? '—'}</td><td><bdi>{row.stone_code ?? '—'}</bdi></td><td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td></tr>)}</tbody>
       <tfoot>{rows.totals.map(row=><tr key={row.currency_code}><th colSpan={4}>جمع فیلتر</th><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tfoot>
     </table></div> : <EmptyState>{rows ? 'هزینه‌ای یافت نشد.' : 'در حال دریافت هزینه‌ها…'}</EmptyState>}
-    </DataCard>
-    {detail&&<article className="card card-body mt-3"><h3>هزینه {detail.id}</h3><p>{detail.description} · {displayDate(detail.jalali_date)} · {moneyWithUnit(detail.amount_minor,detail.currency_code)}</p>
-      <p>مانده {moneyWithUnit(detail.outstanding_minor,detail.currency_code)} · سنگ {detail.product_id??'—'} · کد سنگ <bdi>{detail.stone_code ?? '—'}</bdi> · انبار {detail.warehouse_reference??'—'}</p>
+    </DataCard>}
+    {detail&&!pane&&<article className="card card-body mt-3"><button className="btn btn-outline-secondary align-self-start" onClick={()=>{setDetail(null);location.hash='expenses'}}>بازگشت به فهرست</button><h3>هزینه {digits(detail.id)}</h3><p>{detail.description} · {displayDate(detail.jalali_date)} · {moneyWithUnit(detail.amount_minor,detail.currency_code)}</p>
+      <p>مانده {moneyWithUnit(detail.outstanding_minor,detail.currency_code)} · سنگ {digits(detail.product_id??'—')} · کد سنگ <bdi>{detail.stone_code ?? '—'}</bdi> · انبار {detail.warehouse_reference??'—'}</p>
       {detail.reversal_id&&<p>معکوس‌شده</p>}
       {write&&!detail.reversal_id&&detail.payable_account_id&&<form className="m-0" onSubmit={e=>{e.preventDefault();command('/expenses/'+detail.id+'/settlements',read(e))}}><div className="card card-body"><FormGrid>
         <label className="field"><span className="form-label">منبع تسویه</span><select className="form-select" name="kind"><option value="fund">سند پرداخت</option><option value="cheque">چک صادره</option></select></label>

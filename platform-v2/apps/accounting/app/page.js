@@ -131,14 +131,14 @@ function Parties({ title, permissions, initialId, initialQuery, initialForm }) {
       return new URLSearchParams({q:data.partyCode}).toString()
     }) : Promise.resolve(remembered)
     lookup.then(query => {
-      if (!current) return null
+      if (!current || latest.current) return null
       setFilter(query)
       setFilterVersion(version => version + 1)
       return request('/parties?' + query)
     }).then(result => {
       if (!result) return
       const {data} = result
-      if (!current) return
+      if (!current || latest.current) return
       setTotal(data.total);setItems(data.items); setNext(data.nextCursor || '')
     }).catch(cause => {
       if (current) setError(cause.message)
@@ -238,17 +238,28 @@ export default function Accounting() {
   const [error,setError] = useState('')
   const [current,setCurrent] = useState('home')
   const [menu,setMenu] = useState(false)
+  const [listRoute,setListRoute] = useState('')
   useEffect(() => {
     request('/auth/me').then(({data}) => setUser(data)).catch(() => setUser(null))
+    let scroll = 0
     function route(event) {
       const previous = event?.oldURL ? new URL(event.oldURL).hash : ''
       if (previous && document.querySelector('[data-unsaved]') && !window.confirm('تغییرات ذخیره نشده است. صفحه را ترک می‌کنید؟')) {
         history.replaceState(null,'',previous)
         return
       }
-      setCurrent(location.hash.slice(1) || 'home')
+      const next = location.hash.slice(1) || 'home'
+      const detail = /^(sales|purchases)\/\d+$/.exec(next)
+      const from = previous.slice(1)
+      const returning = /^(sales|purchases)\/\d+$/.test(from) && from.split('/')[0]===next.split('?')[0]
+      if (detail && !from.startsWith(detail[1]+'/')) {
+        scroll = window.scrollY
+        setListRoute(from.split('?')[0]===detail[1]?from:detail[1])
+      } else if (!detail) setListRoute(next)
+      setCurrent(next)
       setMenu(false)
-      window.scrollTo(0,0)
+      if (returning) requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,scroll)))
+      else window.scrollTo(0,0)
     }
     function close(event) { if (event.key === 'Escape') setMenu(false) }
     route()
@@ -299,9 +310,10 @@ export default function Accounting() {
         <Toast message={error} error/>
         {active === 'home' && <Dashboard operational={user.permissions.includes('ledger.write')}/>}
         {Component && <>
-          {['waybills','statements','reports'].includes(active) && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
+          {['statements','reports'].includes(active) && <PageHeader title={screen?.[1] ?? 'صورتحساب‌ها'}/>}
           <div id={['reports','statements'].includes(active) ? undefined : active}>
-            <Component title={screen?.[1]} key={current} permissions={user.permissions} statements={active === 'statements'}
+            <Component title={screen?.[1]} key={['sales','purchases'].includes(active) && !current.endsWith('-new') ? (listRoute.startsWith(active+'?')?listRoute:active) : current}
+              listRoute={listRoute} permissions={user.permissions} statements={active === 'statements'}
               admin={!user.permissions.includes('waybills.manage')} initialQuery={new URLSearchParams(current.split('?')[1]).get('q')} initialForm={current.endsWith('-new')} initialId={current.match(/^(?:sales|parties|expenses|cheques|purchases|waybills)\/(\d+)$/)?.[1]}/>
           </div>
         </>}

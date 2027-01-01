@@ -32,7 +32,7 @@ const fields = (keys, allocation, prefix = '', currency) => keys.map(name =>
 const storedFilter = name => typeof window === 'undefined' ? '' : localStorage.getItem('sales.' + name) || ''
 const formData = event => Object.fromEntries(new FormData(event.currentTarget))
 
-export default function Sales({ permissions, initialForm = false, initialId, initialQuery }) {
+export default function Sales({ permissions, initialForm = false, initialId, initialQuery, listRoute }) {
   const [mode,setMode] = useState(initialForm ? 'new' : 'list')
   const [descending,setDescending] = useState(true)
   const search = useList(root,initialQuery,{q:storedFilter('stone-code'),status:storedFilter('status')})
@@ -57,7 +57,10 @@ export default function Sales({ permissions, initialForm = false, initialId, ini
     finally { setBusy(false) }
   }
   useEffect(() => {
-    if (initialId) open(initialId).catch(cause => {setMessage(cause.message);setError(true)})
+    if (!initialId) return
+    const controller=new AbortController()
+    open(initialId,controller.signal).catch(cause => {if(!controller.signal.aborted){setMessage(cause.message);setError(true)}})
+    return ()=>controller.abort()
   },[initialId])
   useEffect(() => {
     if (!dirty) return
@@ -92,13 +95,15 @@ export default function Sales({ permissions, initialForm = false, initialId, ini
     if (next) next.focus()
     else addLine(true)
   }
-  async function open(id) {
-    setSale((await request(root + '/' + id)).data)
+  async function open(id,signal) {
+    const {data} = await request(root + '/' + id,{signal})
+    if (signal?.aborted) return
+    setSale(data)
     if (typeof window !== 'undefined') {
       const items = JSON.parse(sessionStorage.getItem('accounting.recent-sales') || '[]')
       sessionStorage.setItem('accounting.recent-sales', JSON.stringify([String(id), ...items.filter(item => item !== String(id))].slice(0,5)))
     }
-    requestAnimationFrame(() => document.getElementById('sale-detail')?.scrollIntoView({block:'start'}))
+
   }
   function save(path,body,intent) {
     const signature = JSON.stringify([path,body])
@@ -116,7 +121,8 @@ export default function Sales({ permissions, initialForm = false, initialId, ini
         return
       }
       if (intent === 'print') window.location.assign(panelUrl('/sale-print/?id=' + data.id))
-      await open(path ? sale.id : data.id)
+      if (path) await open(sale.id)
+      else location.hash='sales/'+data.id
       search.reload()
       setMode('list')
       setMessage('سند ثبت شد.')
@@ -195,19 +201,20 @@ export default function Sales({ permissions, initialForm = false, initialId, ini
   }
   return <section dir="rtl">
     <PageHeader title={mode === 'new' ? 'سند فروش جدید' : 'فروش سنگ'} description="پیش‌فاکتورها، فاکتورها و دریافت‌های فروش">
-      {write && mode !== 'new' && <Button variant="primary" icon="plus" data-new-document onClick={() => {setMode('new');setPreview(null)}}>سند فروش جدید</Button>}
+      {initialId && <button className="btn btn-outline-secondary" autoFocus onClick={()=>{location.hash=listRoute || 'sales'}}>بازگشت به فهرست</button>}
+      {!initialId && write && mode !== 'new' && <Button variant="primary" icon="plus" data-new-document onClick={() => {setMode('new');setPreview(null)}}>سند فروش جدید</Button>}
       {mode === 'new' && <Button icon="arrow" onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. به فهرست برگردیم؟')) {setDirty(false);setMode('list')}}}>فهرست فروش</Button>}
     </PageHeader>
     <Toast message={message} error={error}/>
-    {mode === 'list' && <DataCard toolbar={<ListSearch list={search} count={rows?.total} placeholder="شمارهٔ سند، خریدار یا کد سنگ">
+    {!initialId && mode === 'list' && <DataCard toolbar={<ListSearch list={search} count={rows?.total} placeholder="شمارهٔ سند، خریدار یا کد سنگ">
       <Field label="وضعیت"><select name="status" defaultValue={new URLSearchParams(search.filters).get('status') || ''}>
         <option value="">همه</option><option value="proforma">پیش‌فاکتور</option><option value="posted">ثبت‌شده</option><option value="reversed">معکوس‌شده</option>
       </select></Field>
     </ListSearch>} footer={<ListFooter list={search} page={rows}/>}>
       {busy && !rows ? <State kind="loading">در حال دریافت فروش‌ها…</State> : listed.length ? <>
         <DataTable><thead><tr><th data-table-action aria-label="انتخاب ردیف"/><th>شمارهٔ سند</th><th>خریدار</th><th aria-sort={descending?'descending':'ascending'}><button className="btn btn-ghost-secondary btn-sm" onClick={() => setDescending(!descending)}>تاریخ {descending?'↓':'↑'}</button></th><th>وضعیت</th><th>خالص سند</th><th>جزئیات</th></tr></thead>
-          <tbody>{listed.map(row => <tr key={row.id} data-row-id={row.id} tabIndex={0} className="data-row"><td data-table-action><input type="checkbox" className="form-check-input m-0" data-row-select aria-label={'انتخاب سند ' + digits(row.id)}/></td><td><button type="button" data-open-row className="btn btn-sm btn-link p-0" onClick={() => run(() => open(row.id))}>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</button></td><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt">{row.buyer_name?.[0] ?? '—'}</span>{row.buyer_name ?? '—'}</div></td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
-            <td>{displayMoney(row.net_minor,row.currency_code)}</td><td data-table-action><RowActions><button className="dropdown-item" disabled={busy} onClick={() => run(() => open(row.id))}>بازکردن سند</button><a className="dropdown-item" href={panelUrl('/sale-print/?id=' + row.id)} target="_blank" rel="noopener">نمای چاپ</a></RowActions></td></tr>)}</tbody>
+          <tbody>{listed.map(row => <tr key={row.id} data-row-id={row.id} tabIndex={0} className="data-row"><td data-table-action><input type="checkbox" className="form-check-input m-0" data-row-select aria-label={'انتخاب سند ' + digits(row.id)}/></td><td><button type="button" data-open-row className="btn btn-sm btn-link p-0" onClick={() => location.hash='sales/'+row.id}>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</button></td><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt">{row.buyer_name?.[0] ?? '—'}</span>{row.buyer_name ?? '—'}</div></td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
+            <td>{displayMoney(row.net_minor,row.currency_code)}</td><td data-table-action><RowActions><button className="dropdown-item" disabled={busy} onClick={() => location.hash='sales/'+row.id}>بازکردن سند</button><a className="dropdown-item" href={panelUrl('/sale-print/?id=' + row.id)} target="_blank" rel="noopener">نمای چاپ</a></RowActions></td></tr>)}</tbody>
           <tfoot>{[...pageTotals].map(([currency,value]) => <tr key={currency}><th colSpan={5}>جمع ردیف‌های نمایش‌داده‌شده</th><td>{displayMoney(value,currency)}</td><td/></tr>)}</tfoot>
         </DataTable>
       </> : <State>{rows ? 'سندی برای این جست‌وجو وجود ندارد.' : 'در حال دریافت فروش‌ها…'}</State>}
@@ -252,7 +259,7 @@ export default function Sales({ permissions, initialForm = false, initialId, ini
         </div>
       </Card></div>
     </form>}
-    {sale && mode === 'list' && <article id="sale-detail" className="card card-body vstack gap-3 mt-3">
+    {initialId && String(sale?.id)===initialId && mode === 'list' && <article id="sale-detail" className="card card-body vstack gap-3 mt-3">
       <h3 className="card-header">{sale.status === 'proforma' ? 'پیش‌فاکتور' : 'فاکتور'} {digits(sale.invoice_number ?? sale.proforma_number)} <Badge status={sale.status}/></h3>
       <dl className="sale-facts">
         <div><dt>خریدار</dt><dd>{sale.buyer?.name_fa}</dd></div>

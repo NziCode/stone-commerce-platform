@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconSearch, IconX } from '@tabler/icons-react'
 import { digits } from '../../../packages/ui/values'
-import { Pagination } from '../../../packages/ui/accounting'
+import { Pagination, statuses } from '../../../packages/ui/accounting'
 import { request } from '../lib/api'
 
 export function useList(path,initialQuery,defaults='',enabled=true) {
@@ -85,6 +85,7 @@ export function ListSearch({list,placeholder,count,children,extra}) {
   function clear(name) {
     clearTimeout(timer.current)
     if (!name) {
+      setLabels({})
       setQuery('')
       setReset(n=>n+1)
       list.search(new URLSearchParams())
@@ -105,14 +106,14 @@ export function ListSearch({list,placeholder,count,children,extra}) {
     onChange={e=>{clearTimeout(timer.current);timer.current=setTimeout(apply,e.target.name==='q'?300:60)}}>
     <div className="list-inputs" key={reset}>
       <div className="query-box"><IconSearch size={19}/><input aria-label={placeholder} name="q" placeholder={placeholder} value={query}
-        maxLength={100} onChange={e=>setQuery(e.target.value)}/>
+        maxLength={100} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();apply()}}}/>
         {query && <button aria-label="پاک کردن جست‌وجو" type="button" onClick={()=>clear('q')}><IconX size={17}/></button>}
       </div>
       {children}{extra}
     </div>
     <div className="applied-filters">
       <span role="status">{list.loading?'در حال جست‌وجو…':count!=null?digits(count)+' نتیجه':''}</span>
-      {[...params].filter(([,v])=>v).map(([key,value])=><button key={key} type="button" onClick={()=>clear(key)}>{labels[key] || value} ×</button>)}
+      {[...params].filter(([,v])=>v).map(([key,value])=><button key={key} type="button" onClick={()=>clear(key)}>{labels[key] || (key==='status'?statuses[value]:key==='active'?(value==='1'?'فعال':'غیرفعال'):value)} ×</button>)}
       {[...params.values()].some(Boolean) && <button type="button" onClick={()=>clear()}>پاک‌کردن فیلتر</button>}
       {list.error && <span role="alert">{list.error} <button type="button" onClick={list.reload}>تلاش دوباره</button></span>}
     </div>

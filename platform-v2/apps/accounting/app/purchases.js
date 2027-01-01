@@ -29,7 +29,7 @@ const field = (name, value, prefix = '', required = true, lookup = choices[name]
   <ReferenceField currency={currency} key={name} name={prefix+name} label={fields[name]} required={required} defaultValue={value} lookup={lookup}/>
 const read = form => Object.fromEntries(new FormData(form))
 
-export default function Purchases({ title, permissions, initialQuery, initialForm, initialId }) {
+export default function Purchases({ title, permissions, initialQuery, initialForm, initialId, listRoute }) {
   const canWrite = permissions.includes('purchases.write')
   const [detail, setDetail] = useState(null)
   const search = useList(root,initialQuery)
@@ -69,7 +69,11 @@ export default function Purchases({ title, permissions, initialQuery, initialFor
     setEditing(false)
   }
   useEffect(()=>{
-    if(initialId) request(root+'/'+initialId).then(setDetail).catch(e=>setMessage(e.message))
+    if(!initialId)return
+    const controller=new AbortController()
+    request(root+'/'+initialId,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted)setDetail(result)})
+      .catch(e=>{if(!controller.signal.aborted)setMessage(e.message)})
+    return ()=>controller.abort()
   },[initialId])
   function updateEstimate(formNode) {
     if (!formNode.isConnected) return
@@ -101,6 +105,7 @@ export default function Purchases({ title, permissions, initialQuery, initialFor
         setDraftVersion(version => version + 1)
       } else {
         setDetail(result)
+        location.hash='purchases/'+result.data.id
         setEditing(false)
       }
       setMessage('پیش‌نویس ذخیره شد.')
@@ -121,19 +126,23 @@ export default function Purchases({ title, permissions, initialQuery, initialFor
       search.reload()
     })
   }
-  const record = detail?.data
+  const record = initialId && String(detail?.data.id)===initialId ? detail.data : null
   return <>
     <PageHeader title={title}>
-      {canWrite && <button className="btn btn-primary" data-new-document disabled={busy} onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. سند جدید باز شود؟')) {setDirty(false);setDetail(null);setLineCount(1);setEstimate(null);setDraftVersion(version => version + 1);setEditing(true)}}}>پیش‌نویس جدید</button>}
+      {(initialId || editing) && <button className="btn btn-outline-secondary" autoFocus onClick={()=>{
+        if(dirty && !window.confirm('تغییرات ذخیره نشده است. به فهرست برگردیم؟')) return
+        setDirty(false);setEditing(false);setDetail(null);location.hash=listRoute || 'purchases'
+      }}>بازگشت به فهرست</button>}
+      {!initialId && !editing && canWrite && <button className="btn btn-primary"  data-new-document disabled={busy} onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. سند جدید باز شود؟')) {setDirty(false);setDetail(null);setLineCount(1);setEstimate(null);setDraftVersion(version => version + 1);setEditing(true)}}}>پیش‌نویس جدید</button>}
     </PageHeader>
     <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    <DataCard title="اسناد خرید" toolbar={<ListSearch list={search} count={list?.total} placeholder="شمارهٔ سند، تأمین‌کننده یا کد سنگ"/>}
+    {!initialId && !editing && <DataCard title="اسناد خرید" toolbar={<ListSearch list={search} count={list?.total} placeholder="شمارهٔ سند، تأمین‌کننده یا کد سنگ"/>}
       footer={<ListFooter list={search} page={list}/>}>
       {list?.data.length ? (<div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','تأمین‌کننده','تاریخ','وضعیت','مبلغ'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-      <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-link p-0" disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td><StatusBadge status={row.status}/></td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
+      <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-link p-0" disabled={busy} onClick={() => location.hash='purchases/'+row.id}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td><StatusBadge status={row.status}/></td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
     </table></div>) : <EmptyState>{list ? 'خریدی یافت نشد.' : 'در حال دریافت خریدها…'}</EmptyState>}
-    </DataCard>
+    </DataCard>}
     {editing && <form data-document-form className="m-0" key={record?.id ?? draftVersion} data-unsaved={dirty || undefined} onSubmit={draft} onChange={event => {
       setDirty(true)
       const form = event.currentTarget
@@ -179,22 +188,27 @@ export default function Purchases({ title, permissions, initialQuery, initialFor
         </div>
       </div></div>
     </form>}
-    {record && !editing && <>
-      <h3>خرید {digits(record.id)} · {statusName[record.status]}</h3>
-      <p>تأمین‌کننده {record.supplier_name ?? '—'} · {displayDate(record.jalali_date)} · ارز {currencies[record.currency_code]} · مانده {moneyWithUnit(record.outstanding_minor,record.currency_code)}</p>
+    {record && !editing && <article id="purchase-detail" className="card card-body vstack gap-3">
+      <h3 className="card-header">خرید {digits(record.id)} <StatusBadge status={record.status} label={statusName[record.status]}/></h3>
+      <dl className="sale-facts">
+        <div><dt>تأمین‌کننده</dt><dd>{record.supplier_name ?? '—'}</dd></div>
+        <div><dt>تاریخ</dt><dd>{displayDate(record.jalali_date)}</dd></div>
+        <div><dt>ارز</dt><dd>{currencies[record.currency_code]}</dd></div>
+        <div><dt>مانده</dt><dd>{moneyWithUnit(record.outstanding_minor,record.currency_code)}</dd></div>
+      </dl>
       {canWrite && record.status === 'draft' && <><button className="btn btn-outline-secondary" disabled={busy} onClick={() => {setLineCount(record.lines.length);setEditing(true)}}>ویرایش</button>
         <button className="btn btn-outline-secondary" disabled={busy} onClick={() => command('/post',{})}>ثبت قطعی</button></>}
       <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['سنگ','شناسه سنگ','کد سنگ','وزن خرید','باسکول','اختلاف','بهای ریالی'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-        <tbody>{record.lines.map(line => <tr key={line.id}><td>{line.name_fa}{line.informational_expenses?.map(expense => <p key={expense.id}>هزینهٔ مرتبط · {expense.description} · {moneyWithUnit(expense.amount_minor,expense.currency_code)}</p>)}</td><td>{line.product_id ?? '—'}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td><td>{line.purchase_weight_kg}</td>
-          <td>{line.weighbridge_weight_kg ?? '—'}
+        <tbody>{record.lines.map(line => <tr key={line.id}><td>{line.name_fa}{line.informational_expenses?.map(expense => <p key={expense.id}>هزینهٔ مرتبط · {expense.description} · {moneyWithUnit(expense.amount_minor,expense.currency_code)}</p>)}</td><td>{digits(line.product_id ?? '—')}</td><td><bdi>{line.stone_code ?? '—'}</bdi></td><td>{digits(line.purchase_weight_kg)}</td>
+          <td>{digits(line.weighbridge_weight_kg ?? '—')}
           {canWrite && record.status === 'posted' && <form className="m-0" onSubmit={e => {
             e.preventDefault()
             const body = read(e.currentTarget)
             run(async () => setDetail(await request(root + '/' + record.id + '/lines/' + line.id + '/weighbridge',{method:'PATCH',body,etag:detail.etag})))
           }} key={detail.etag}><div className="card card-body"><FormGrid>{field('weighbridgeWeightKg',line.weighbridge_weight_kg)}<button className="btn btn-outline-secondary" disabled={busy}>ثبت باسکول</button></FormGrid></div></form>}</td>
-          <td>{line.weight_difference_kg ?? '—'}</td><td>{moneyWithUnit(line.landed_irr,"IRR")}</td></tr>)}</tbody></table></div>
+          <td>{digits(line.weight_difference_kg ?? '—')}</td><td>{moneyWithUnit(line.landed_irr,"IRR")}</td></tr>)}</tbody></table></div>
       <h4>پرداخت‌های تخصیص‌یافته</h4>
-      <ul>{record.allocations.map(item => <li key={item.id}>{item.cheque_id ? 'چک ' + item.cheque_id : 'سند پرداخت ' + item.fund_document_id} · {moneyWithUnit(item.amount_minor, record.currency_code)} · {item.effective ? 'مؤثر' : 'بی‌اثر'}</li>)}</ul>
+      <ul>{record.allocations.map(item => <li key={item.id}>{item.cheque_id ? 'چک ' + digits(item.cheque_id) : 'سند پرداخت ' + digits(item.fund_document_id)} · {moneyWithUnit(item.amount_minor, record.currency_code)} · {item.effective ? 'مؤثر' : 'بی‌اثر'}</li>)}</ul>
       {canWrite && record.status === 'posted' && <form className="m-0" onSubmit={e => {e.preventDefault();command('/allocations',read(e.currentTarget))}}><div className="card card-body"><FormGrid>
         <label className="field"><span className="form-label">نوع</span><select className="form-select" name="kind"><option value="fund">پرداخت نقد یا حواله بانکی</option><option value="cheque">چک صادره</option></select></label>
         {field('source_id',null,'',true,source('purchase-source',record.id))}{field('amount_minor',undefined,'',true,undefined,record.currency_code)}{record.currency_code === 'EUR' && field('payment_rate',null,'',false)}<button className="btn btn-outline-secondary" disabled={busy}>تخصیص پرداخت</button>
@@ -202,7 +216,7 @@ export default function Purchases({ title, permissions, initialQuery, initialFor
       {permissions.includes('ledger.reverse') && record.status === 'posted' && <form className="m-0" onSubmit={e => {e.preventDefault();command('/reverse',read(e.currentTarget))}}><div className="card card-body"><FormGrid>
         {field('date')}<button className="btn btn-primary" disabled={busy}>ثبت سند معکوس</button>
       </FormGrid></div></form>}
-    </>}
+    </article>}
   </section>
   </>
 }

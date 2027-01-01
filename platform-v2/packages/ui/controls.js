@@ -57,10 +57,12 @@ export function DataCard({ title, toolbar, action, footer, children }) {
 }
 
 export function FormGrid({ children }) {
+  const items = Children.toArray(children).flatMap(child => isValidElement(child) && child.type === Fragment ? Children.toArray(child.props.children) : [child])
+  const actions = items.filter(child => child?.type === 'button')
   return <div className="form-grid row row-cols-1 row-cols-md-2 row-cols-xl-4 g-2 align-items-start">
-    {Children.map(Children.toArray(children).flatMap(child => isValidElement(child) && child.type === Fragment ? Children.toArray(child.props.children) : [child]), child => child == null || typeof child === 'boolean' ? null :
-      <div className={isValidElement(child) && (child.type === FormSection || child.props['data-full-width']) ? 'w-100' :
-        isValidElement(child) && child.type === 'button' ? 'col form-grid-action' : 'col'}>{child}</div>)}
+    {items.filter(child=>!actions.includes(child)).map((child,index)=>
+      <div key={index} className={isValidElement(child) && (child.type === FormSection || child.props['data-full-width']) ? 'w-100' : 'col'}>{child}</div>)}
+    {!!actions.length && <div className="form-actions w-100">{actions}</div>}
   </div>
 }
 

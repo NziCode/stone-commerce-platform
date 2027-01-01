@@ -43,6 +43,7 @@ function field(key, options, action) {
     : <ReferenceField key={key} name={key} label={names[key]} lookup={lookups[key]} required={key.endsWith('_account_id') && lookups[key]?.kind === 'account' && action !== 'transition'}/>
 }
 export default function Cheques({ title, permissions, initialQuery, initialId }) {
+  const [pane,setPane] = useState('')
   const [action, setAction] = useState('received')
   const search = useList('/finance/cheques',initialQuery,initialId?{id:initialId}:'')
   const rows = search.result?.rows || []
@@ -76,20 +77,24 @@ export default function Cheques({ title, permissions, initialQuery, initialId })
     run(async () => {
       const { data } = await request('/finance/' + path, { method:'POST', body, idempotencyKey:key })
       setCommand(null)
+      setPane('')
       search.reload()
-      setMessage('ثبت شد. شناسه ' + data.id + (data.status ? ' · ' + statuses[data.status] : ''))
+      setMessage('ثبت شد. شناسه ' + digits(data.id) + (data.status ? ' · ' + statuses[data.status] : ''))
     })
   }
 
   return <>
     <PageHeader title={title}>
-      {edit && <button className="btn btn-primary" disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>}
+      {pane && <button className="btn btn-outline-secondary" onClick={()=>setPane('')}>بازگشت به فهرست</button>}
+      {edit && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => {setAction('book');setPane('new');run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}}>نمایش دسته‌چک‌ها</button>}
+      {edit && pane!=='new' && <button className="btn btn-primary" data-new-document onClick={()=>{setAction('received');setPane('new')}}>ثبت چک</button>}
     </PageHeader>
     <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    {edit && <>
-      {books.length > 0 && <ul>{books.map(book => <li key={book.id}>{book.label} · شناسه {book.id} · شماره‌های {book.first_number} تا {book.last_number}</li>)}</ul>}
-      <label className="field"><span className="form-label">عملیات</span><select className="form-select" value={action} onChange={e => setAction(e.target.value)}>{Object.entries(forms).filter(([id]) => id !== 'reverse' || permissions.includes('ledger.reverse')).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
+    {edit && pane && <>
+      {action==='book' && books.length > 0 && <ul>{books.map(book => <li key={digits(book.id)}>{book.label} · شناسه {digits(book.id)} · شماره‌های {digits(book.first_number)} تا {digits(book.last_number)}</li>)}</ul>}
+      <div className="operation-tabs">{Object.entries(forms).filter(([id])=>id!=='reverse'||permissions.includes('ledger.reverse')).map(([id,[label]])=>
+        <button key={id} type="button" aria-pressed={action===id} onClick={()=>setAction(id)}>{label}</button>)}</div>
       <form className="m-0" key={action} onSubmit={submit}><FormSection title={forms[action][0]} disabled={busy}>{forms[action][1].split(' ').filter(key => !(key.endsWith('_account_id') && !['cash_account_id'].includes(key))).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}
         {!["book","reverse"].includes(action) && <Accounts data-full-width>{forms[action][1].split(' ').filter(key => key.endsWith('_account_id') && !['cash_account_id'].includes(key)).map(key => field(key, key === 'status' ? Object.fromEntries(Object.entries(statuses).filter(([id]) => id !== 'registered')) : key === 'currency_code' ? { IRR:'ریال',USD:'دلار',EUR:'یورو' } : undefined, action))}</Accounts>}
         {['received','issued'].includes(action) && <label className="field"><span className="form-label">تأیید دستی صادرکننده</span><select className="form-select" name="issuer_confirmed"><option value="">ثبت نشده</option><option value="yes">تأیید</option><option value="no">عدم تأیید</option></select></label>}
@@ -97,22 +102,23 @@ export default function Cheques({ title, permissions, initialQuery, initialId })
       </FormSection></form>
     </>}
     
-    {initialId && rows[0] && <article className="card card-body">
+    {initialId && !rows.length && <p role="status">{search.error || (search.result?'چک یافت نشد.':'در حال دریافت چک…')}</p>}
+    {!pane && initialId && rows[0] && <article className="card card-body">
       <h3>چک {digits(rows[0].cheque_number)} · {rows[0].bank_name}</h3>
       <p>{rows[0].party_name} · {moneyWithUnit(rows[0].amount_minor,rows[0].currency_code)} · سررسید {displayDate(rows[0].due_on)}</p>
       <a href="#cheques">بازگشت به فهرست</a>
     </article>}
-    <DataCard title="تقویم سررسید"  toolbar={<ListSearch list={search} count={search.result?.rows.length} placeholder="شمارهٔ چک، بانک یا طرف‌حساب"
+    {!pane && !initialId && <DataCard title="تقویم سررسید"  toolbar={<ListSearch list={search} count={search.result?.rows.length} placeholder="شمارهٔ چک، بانک یا طرف‌حساب"
       extra={<button type="button" className="btn btn-outline-secondary" disabled={search.loading} onClick={()=>run(()=>download('/finance/cheques?all=1&format=excel&'+search.filters))}>خروجی اکسل</button>}>
       {['from','to','bank','party_id'].map(key => field(key))}
       {field('status', {'':'همه وضعیت‌ها',...statuses})}
       {field('direction', {'':'هر دو جهت',...directionLabels})}
 
     </ListSearch>}>{rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-      <tbody>{rows.map(row => <tr key={row.id}><td>{row.id}</td><td>{directionLabels[row.direction]} {digits(row.cheque_number)}</td><td>{directionLabels[row.direction]}</td><td>{row.party_name ?? '—'}</td><td>{row.bank_name}</td>
+      <tbody>{rows.map(row => <tr key={row.id}><td><a href={'#cheques/'+row.id}>{digits(row.id)}</a></td><td>{directionLabels[row.direction]} {digits(row.cheque_number)}</td><td>{directionLabels[row.direction]}</td><td>{row.party_name ?? '—'}</td><td>{row.bank_name}</td>
         <td>{row.overdue ? <strong>{displayDate(row.due_jalali ?? row.due_on)} · گذشته از موعد</strong> : displayDate(row.due_on)}</td>
         <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td><StatusBadge status={row.status} label={statuses[row.status]}/></td></tr>)}</tbody>
-    </table></div> : <EmptyState>{search.loading?'در حال دریافت چک‌ها…':!search.result?'هنوز بارگذاری نشده':search.filters?'چکی برای این فیلتر یافت نشد.':'هنوز چکی ثبت نشده است.'}</EmptyState>}</DataCard>
+    </table></div> : <EmptyState>{search.loading?'در حال دریافت چک‌ها…':!search.result?'هنوز بارگذاری نشده':search.filters?'چکی برای این فیلتر یافت نشد.':'هنوز چکی ثبت نشده است.'}</EmptyState>}</DataCard>}
   </section>
   </>
 }

@@ -1,6 +1,12 @@
 'use client'
 
+import { IconColumns, IconDownload, IconPrinter } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
+
+// Summary tables precede the actual report rows.
+function mainTable(node) {
+  return Array.from(node.querySelectorAll('table')).at(-1)
+}
 
 function exportRows(rows, title) {
   const csv = rows.map(row => row.map(value => {
@@ -35,7 +41,7 @@ export function TableTools({ card, title }) {
           }
         }
       }
-      const table = node.querySelector('table')
+      const table = mainTable(node)
       const names = Array.from(table?.tHead?.rows[0]?.cells || [], cell => cell.textContent.trim())
       setColumns(old => JSON.stringify(old) === JSON.stringify(names) ? old : names)
     }
@@ -47,7 +53,7 @@ export function TableTools({ card, title }) {
   useEffect(() => {
     const node = card.current
     function update() {
-      const table = node.querySelector('table')
+      const table = mainTable(node)
       for (const row of table?.rows || []) {
         if (row.cells.length !== columns.length) continue
         Array.from(row.cells).forEach((cell,index) => { cell.hidden = hidden.includes(columns[index]) })
@@ -60,7 +66,7 @@ export function TableTools({ card, title }) {
   }, [card, columns, hidden])
   if (!columns.length) return null
   function save() {
-    const table = card.current.querySelector('table')
+    const table = mainTable(card.current)
     const data = [...table.rows].filter(row => !selected.length || row.parentElement.tagName !== 'TBODY' ||
       selected.includes(row.dataset.rowId)).map(row => [...row.cells]
       .filter(cell => !cell.hidden && !cell.matches('[data-table-action]') && !cell.querySelector('summary'))
@@ -73,15 +79,15 @@ export function TableTools({ card, title }) {
   }
   return <div className="table-tools d-flex flex-wrap gap-2 align-items-center d-print-none">
     <details className="dropdown">
-      <summary className="btn btn-sm btn-outline-secondary">ستون‌ها</summary>
+      <summary className="btn btn-sm btn-outline-secondary"><IconColumns size={16}/> ستون‌ها</summary>
       <div className="dropdown-menu show">{columns.map((name,index) => name && <label className="dropdown-item" key={index}>
         <input type="checkbox" className="form-check-input me-2" checked={!hidden.includes(name)} onChange={event => {
           setHidden(event.target.checked ? hidden.filter(column => column !== name) : [...hidden,name])
         }}/>{name}
       </label>)}</div>
     </details>
-    <button className="btn btn-sm btn-outline-secondary" type="button" onClick={save}>خروجی CSV برای اکسل</button>
-    <button className="btn btn-sm btn-outline-secondary" type="button" onClick={print}>چاپ جدول</button>
+    <button className="btn btn-sm btn-outline-secondary" type="button" onClick={save} title="خروجی CSV برای اکسل"><IconDownload size={16}/> خروجی</button>
+    <button className="btn btn-sm btn-outline-secondary" type="button" onClick={print} title="چاپ جدول"><IconPrinter size={16}/> چاپ</button>
     <SelectionStatus card={card} onChange={setSelected}/>
   </div>
 }
