@@ -60,7 +60,14 @@ body:has(.ledger), .ledger.page { background:var(--bg); color:var(--text); font-
 .side-foot > div, .band-row, .x-kpi, .acct-row, .ledger .card-header, .queue-row, .exception-row {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
 }
-.side-foot .theme-choice { padding:4px; background:var(--glass); border-radius:10px; gap:4px; }
+.theme-choice { display:flex; background:var(--glass); border-radius:10px; gap:2px; }
+.theme-choice button { display:grid; place-items:center; width:40px; height:40px; }
+.theme-choice button:focus-visible { outline:3px solid var(--cta); outline-offset:2px; }
+.theme-choice .theme-cycle { display:none; }
+@media (max-width:991.98px) {
+  .theme-choice button:not(.theme-cycle) { display:none; }
+  .theme-choice .theme-cycle { display:grid; width:44px; height:44px; }
+}
 .theme-choice button, .menu-toggle { background:none; color:inherit; border:0; padding:6px; flex:1; border-radius:7px; font:inherit; }
 .theme-choice [aria-pressed=true] { background:var(--white); color:var(--on-cta); font-weight:800; }
 .ledger .side-foot .btn { color:inherit; border:0; background:var(--glass); }
@@ -79,7 +86,7 @@ body:has(.ledger), .ledger.page { background:var(--bg); color:var(--text); font-
 @media (min-width:992px) {
   .band-row:has(> .acts) h1:last-child { padding-block-end:var(--subtitle-height); }
 }
-.crumbs { display:flex; gap:8px; color:var(--on-chrome-muted); font-size:12.5px; line-height:19px; margin-inline-end:220px; }
+.crumbs { display:flex; gap:8px; color:var(--on-chrome-muted); font-size:12.5px; line-height:19px; margin-inline-end:340px; }
 .crumbs a { color:inherit; }
 .util { position:absolute; inset-inline-end:32px; top:20px; }
 .util, .acts { display:flex; align-items:center; gap:8px; }
@@ -297,7 +304,7 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
 /* Sign-in */
 .ledger.login-page { display:grid; grid-template-columns:45% 55%; min-height:100dvh; }
 .login-panel { display:flex; flex-direction:column; padding:28px 44px; }
-.login-panel .theme-choice { display:flex; width:215px; padding:4px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+.login-panel .theme-choice { display:flex; width:fit-content; padding:4px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
 .login-panel .theme-choice [aria-pressed=true] { color:var(--on-btn2); background:var(--btn2); }
 .login-sheet { width:min(420px,100%); margin:auto; padding-block:32px; }
 .login-sheet h1 { font-size:30px; font-weight:900; line-height:45px; color:var(--ink); margin:18px 0 12px; }

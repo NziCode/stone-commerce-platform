@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { IconSun, IconMoon, IconDeviceDesktop } from '@tabler/icons-react'
 import { WorkspaceTools } from '../../../packages/ui/workspace-tools'
 import { ReferencePicker as QuickReference } from './reference-picker'
 import { DataCard, FilterRow, EmptyState, Field, FormGrid, Modal, RowActions, Table, Toast } from '../../../packages/ui/controls'
@@ -215,14 +216,24 @@ const groups = [
 const sections = {parties:Parties,purchases:Purchases,sales:Sales,expenses:Expenses,waybills:Waybills,
   finance:Finance,cheques:Cheques,statements:ReportPanel,reports:ReportPanel}
 
+const themes = [
+  ['light','روشن',IconSun], ['dark','تیره',IconMoon], ['system','هماهنگ با سیستم',IconDeviceDesktop],
+]
+
 function ThemeChoice() {
   const [mode,setMode] = useState(() => document.documentElement.dataset.preference)
+  const index = Math.max(0,themes.findIndex(([value]) => value === mode))
+  const [,label,Current] = themes[index]
+  function choose(value) {
+    setMode(value)
+    window.dispatchEvent(new CustomEvent('themechoice',{detail:value}))
+  }
   return <div className="theme-choice" role="group" aria-label="ظاهر">
-    {[['light','روشن'],['dark','تیره'],['system','سیستم']].map(([value,label]) =>
-      <button type="button" key={value} aria-pressed={mode === value} onClick={() => {
-        setMode(value)
-        window.dispatchEvent(new CustomEvent('themechoice',{detail:value}))
-      }}>{label}</button>)}
+    {themes.map(([value,title,Symbol]) =>
+      <button type="button" key={value} aria-label={title} title={title} aria-pressed={mode === value}
+        onClick={() => choose(value)}><Symbol size={21} aria-hidden="true"/></button>)}
+    <button type="button" className="theme-cycle" aria-label={'ظاهر فعلی، '+label} title={label}
+      onClick={() => choose(themes[(index+1)%themes.length][0])}><Current size={22} aria-hidden="true"/></button>
   </div>
 }
 
@@ -265,6 +276,7 @@ export default function Accounting() {
   const Component = sections[active]
   const tools = <>
       <button type="button" className="menu-toggle" aria-label="منوی صفحه‌ها" aria-expanded={menu} aria-controls="accounting-navigation" onClick={() => setMenu(!menu)}>☰</button>
+      <ThemeChoice/>
       <WorkspaceTools links={permitted.flatMap(([,links]) => links)} references={close => <>
         {permitted.some(([,links]) => links.some(([id]) => id === 'sales')) &&
           <QuickReference name="global_sale" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => {
@@ -291,7 +303,7 @@ export default function Accounting() {
             </a>)}
         </div>)}
       <div className="side-foot">
-        <ThemeChoice/>
+
         <div><b>{userRoles[user.role]}</b><Button icon="exit" onClick={logout}>خروج</Button></div>
       </div>
     </nav>
