@@ -100,7 +100,7 @@ def exercise(browser, passwords):
                 assert page.evaluate(NEGATIVE_SCRIPT) == 419
                 page.get_by_role("button", name="طرف‌حساب جدید").click()
                 check_fonts(page)
-                page.get_by_label("کد طرف‌حساب").fill("B01-SMOKE")
+                page.get_by_label("کد طرف‌حساب",exact=True).fill("B01-SMOKE")
                 page.get_by_label("نام فارسی").fill("طرف آزمایشی")
                 page.get_by_role("checkbox", name="مشتری").check()
                 page.get_by_role("button", name="ذخیره").click()

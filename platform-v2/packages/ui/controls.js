@@ -111,11 +111,12 @@ export function Modal({ title, children, onClose, drawer = false }) {
   useEffect(() => {
     const node = ref.current
     node.showModal()
+    node.querySelector('[data-initial-focus]')?.focus()
     return () => node.close()
   }, [])
   return <dialog ref={ref} className={'tabler-dialog' + (drawer ? ' tabler-dialog-drawer' : '')} aria-label={title} onCancel={event => { event.preventDefault(); onClose() }}>
     <div className="modal-content">
-      <div className="modal-header"><h2 className="modal-title">{title}</h2><button className="btn-close" aria-label="بستن" type="button" onClick={onClose}/></div>
+      <div className="modal-header"><h2 className="modal-title">{title}</h2><button className="dialog-close" aria-label="بستن" type="button" onClick={onClose}>×</button></div>
       <div className="modal-body">{children}</div>
     </div>
   </dialog>

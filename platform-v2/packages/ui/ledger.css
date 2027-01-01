@@ -433,3 +433,50 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
 }
 
 .ledger .apexcharts-legend-text { color:var(--text) !important; }
+
+/* Shared document and workspace search */
+.ledger .accounting-command .btn:first-child { width:280px; justify-content:space-between; }
+.ledger .util .accounting-command .btn { min-height:40px; min-width:40px; }
+.crumbs { margin-inline-end:480px; }
+.ledger dialog:has(.command-search) { width:min(680px,96vw); padding:0; overflow:hidden; background:var(--card); }
+.ledger dialog:has(.command-search) :is(.modal-body,.modal-content) { overflow:hidden; min-width:0; padding:0; margin:0; }
+.command-search { display:flex; flex-direction:column; max-height:calc(min(85dvh,var(--visible-height)) - 75px); padding:14px; gap:10px; overflow-wrap:anywhere; }
+.command-results { overflow:auto; min-height:0; }
+.command-results h3 { font-size:13px; color:var(--muted); margin:12px 8px 4px; }
+.command-results [role=option] { display:grid; grid-template-columns:22px minmax(0,1fr) auto auto; align-items:center; gap:10px; padding:10px; border-radius:9px; cursor:pointer; }
+.command-results [role=option]:hover { background:var(--card-2); }
+.command-results [aria-selected=true] { color:var(--info); background:var(--info-bg); box-shadow:inset -3px 0 var(--cta); }
+.command-results mark { background:var(--warn-bg); color:var(--warn); padding:0; font-weight:900; }
+.command-results small,.reference-picker small { display:block; color:var(--muted); }
+.query-box { min-width:0; display:flex; align-items:center; gap:8px; padding-inline:10px; background:var(--field); color:var(--muted); border:1px solid var(--field-line); border-radius:10px; min-height:44px; }
+.query-box:focus-within { border-color:var(--cta); box-shadow:0 0 0 3px rgba(var(--cta-rgb),.18); }
+.ledger .query-box input { flex:1; width:0; min-width:0; color:var(--text); background:none; border:0; outline:none; padding:0; font-size:14px; }
+.query-box button { color:inherit; background:none; border:0; padding:5px; }
+.list-search { min-width:0; flex:1 1 420px; margin:0; }
+.list-inputs,.list-footer,.applied-filters { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+.list-inputs > * { flex:1 1 125px; min-width:0; }
+.list-inputs .query-box { flex:2 1 250px; }
+.applied-filters { align-items:center; margin-top:6px; font-size:12px; color:var(--muted); }
+.applied-filters button { background:var(--info-bg); color:var(--info); border:0; border-radius:12px; padding:3px 9px; overflow-wrap:anywhere; }
+.list-footer { align-items:center; justify-content:space-between; }
+.list-footer select { background:var(--field); color:var(--text); padding:4px; border:1px solid var(--field-line); border-radius:7px; }
+.ledger .reference-picker > div { position:fixed; inset-inline:auto; width:min(360px,100vw - 16px); z-index:1100; box-shadow:var(--shadow); }
+.ledger .reference-picker > div label { width:100%; }
+.ledger .reference-picker .form-select,#sales .reference-picker .form-select { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right!important; }
+.reference-picker [data-pick-option] { text-align:right; overflow-wrap:anywhere; }
+.reference-picker [data-pick-option]:focus { background:var(--info-bg); }
+@media(max-width:991.98px) {
+  .ledger .accounting-command .btn:first-child,.ledger .util .accounting-command .btn,.ledger .menu-toggle { width:44px; height:44px; padding:0; justify-content:center; }
+  .accounting-command .btn span { display:none; }
+  .band .util,.ledger .accounting-command { gap:4px!important; }
+  .ledger .band h1 { max-width:calc(100vw - 222px); }
+  .ledger dialog:has(.command-search) { inset:0; margin:0; width:100%; height:var(--visible-height,100dvh); max-width:100%; max-height:100dvh; border-radius:0; }
+  .command-search { max-height:calc(var(--visible-height,100dvh) - 75px); }
+  .command-results [role=option] { grid-template-columns:20px minmax(0,1fr) minmax(0,42%); gap:6px; font-size:13px; }
+  .command-results .badge { grid-column:3; justify-self:start; }
+  .list-search { flex-basis:100%; }
+  .list-inputs .query-box { flex-basis:100%; }
+}
+
+.dialog-close { background:var(--card-2); border:1px solid var(--line); color:var(--ink); border-radius:9px; font-size:22px; width:40px; height:40px; }
+.ledger .modal-header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; }

@@ -1,12 +1,14 @@
 'use client'
 
-import { DataCard, DocumentGrid, FilterRow, Field, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { ListSearch, useList, ListFooter } from './list-search'
 
-import { PageHeader, Pagination, StatusBadge } from '../../../packages/ui/accounting'
+import { DataCard, DocumentGrid, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+
+import { PageHeader, StatusBadge } from '../../../packages/ui/accounting'
 import { date as displayDate, moneyWithUnit, digits, currencies } from '../../../packages/ui/values'
 
 import { useEffect, useState } from 'react'
-import { Accounts, ReferenceField, ReferencePicker, account, party, source } from './reference-picker'
+import { Accounts, ReferenceField, account, party, source } from './reference-picker'
 import { request } from '../lib/api'
 
 const root = '/purchase-invoices'
@@ -27,13 +29,13 @@ const field = (name, value, prefix = '', required = true, lookup = choices[name]
   <ReferenceField currency={currency} key={name} name={prefix+name} label={fields[name]} required={required} defaultValue={value} lookup={lookup}/>
 const read = form => Object.fromEntries(new FormData(form))
 
-export default function Purchases({ title, permissions }) {
+export default function Purchases({ title, permissions, initialQuery, initialForm, initialId }) {
   const canWrite = permissions.includes('purchases.write')
   const [detail, setDetail] = useState(null)
-  const [list, setList] = useState(null)
+  const search = useList(root,initialQuery)
+  const list = search.result
   const [estimate, setEstimate] = useState(null)
-  const [stoneCode, setStoneCode] = useState('')
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(initialForm)
   const [dirty, setDirty] = useState(false)
   const [draftVersion, setDraftVersion] = useState(0)
   useEffect(() => {
@@ -66,9 +68,9 @@ export default function Purchases({ title, permissions }) {
     setDetail(await request(root + '/' + id))
     setEditing(false)
   }
-  async function page(number = 1, code = stoneCode) {
-    setList((await request(root + '?' + new URLSearchParams({page:number, stone_code:code}))).data)
-  }
+  useEffect(()=>{
+    if(initialId) request(root+'/'+initialId).then(setDetail).catch(e=>setMessage(e.message))
+  },[initialId])
   function updateEstimate(formNode) {
     if (!formNode.isConnected) return
     const form = read(formNode)
@@ -102,7 +104,7 @@ export default function Purchases({ title, permissions }) {
         setEditing(false)
       }
       setMessage('پیش‌نویس ذخیره شد.')
-      await page()
+      search.reload()
     })
   }
   function command(path, body) {
@@ -116,7 +118,7 @@ export default function Purchases({ title, permissions }) {
       setPending(null)
       setMessage('عملیات انجام شد.')
       await open(detail.data.id)
-      await page(list?.current_page)
+      search.reload()
     })
   }
   const record = detail?.data
@@ -126,16 +128,11 @@ export default function Purchases({ title, permissions }) {
     </PageHeader>
     <section className="vstack gap-3" dir="rtl">
 <p role="status">{message}</p>
-    <DataCard title="اسناد خرید" toolbar={<>
-<form className="w-100 m-0" onSubmit={event => {event.preventDefault();run(() => page())}}><FilterRow>
-        <Field label="کد سنگ" search><input value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
-        <button className="btn btn-outline-secondary" disabled={busy}>نمایش خریدها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setStoneCode('');run(() => page(1,''))}}>پاک‌کردن فیلتر</button>
-      <ReferencePicker name="purchase_lookup" label="یافتن خرید" lookup={{kind:'purchase'}} onPick={id => id && run(() => open(id))}/></FilterRow></form>
-      
-    </>} footer={list && <Pagination current={list.current_page} last={list.last_page} busy={busy} onPage={number => run(() => page(number))}/>}>
+    <DataCard title="اسناد خرید" toolbar={<ListSearch list={search} count={list?.total} placeholder="شمارهٔ سند، تأمین‌کننده یا کد سنگ"/>}
+      footer={<ListFooter list={search} page={list}/>}>
       {list?.data.length ? (<div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','تأمین‌کننده','تاریخ','وضعیت','مبلغ'].map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{list.data.map(row => <tr key={row.id}><td><button className="btn btn-link p-0" disabled={busy} onClick={() => run(() => open(row.id))}>خرید {digits(row.id)}</button></td><td>{row.supplier_name ?? '—'}</td><td>{displayDate(row.jalali_date)}</td><td><StatusBadge status={row.status}/></td><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tbody>
-    </table></div>) : <EmptyState>{list ? 'خریدی یافت نشد.' : 'فیلترهای مورد نظر را اعمال کنید.'}</EmptyState>}
+    </table></div>) : <EmptyState>{list ? 'خریدی یافت نشد.' : 'در حال دریافت خریدها…'}</EmptyState>}
     </DataCard>
     {editing && <form data-document-form className="m-0" key={record?.id ?? draftVersion} data-unsaved={dirty || undefined} onSubmit={draft} onChange={event => {
       setDirty(true)

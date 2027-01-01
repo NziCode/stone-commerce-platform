@@ -7,6 +7,7 @@ namespace App\Modules\Cheques;
 use App\Modules\Core\Domain\JalaliDate;
 use App\Modules\Ledger\LedgerController;
 use App\Modules\Ledger\Workbook;
+use App\Modules\Lookup\SearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -88,6 +89,7 @@ final class ChequeController
             'direction' => 'nullable|in:received,issued', 'format' => 'nullable|in:excel',
         ]);
         $query = DB::table('ac_cheques');
+        SearchController::filter($query, $request, 'cheques');
         $from = isset($data['from']) ? LedgerController::date($data['from']) : null;
         $to = isset($data['to']) ? LedgerController::date($data['to']) : null;
         abort_if($from && $to && $from > $to, 422);
@@ -108,8 +110,11 @@ final class ChequeController
         }
         if (isset($data['status'])) {
             $query->where('status', $data['status']);
-        } else {
+        } elseif (!$request->filled('q') && !$request->filled('id') && !$request->boolean('all')) {
             $query->whereIn('status', ['registered', 'deposited']);
+        }
+        if ($request->filled('id')) {
+            $query->where('id', $request->integer('id'));
         }
         $today = now('Asia/Tehran')->toDateString();
         $rows = $query->orderBy('due_on')->orderBy('id')->get([

@@ -7,6 +7,7 @@ namespace App\Modules\Sales;
 use App\Modules\Core\Domain\JalaliDate;
 use App\Modules\Core\Domain\StoneCode;
 use App\Modules\Ledger\LedgerController;
+use App\Modules\Lookup\SearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,11 +20,15 @@ final class SaleController
         $this->allow($request, 'sales.view');
 
         $code = StoneCode::filter($request);
-        return DB::table('ac_sales_invoices')->select('ac_sales_invoices.*')->selectSub(
+        $rows = DB::table('ac_sales_invoices')->select('ac_sales_invoices.*')->selectSub(
             DB::table('ac_parties')->select('name_fa')->whereColumn('id', 'ac_sales_invoices.buyer_id'), 'buyer_name'
         )->when($code !== null, fn ($query) => $query->whereIn('id',
             DB::table('ac_sale_lines as l')->join('ac_purchase_lines as p', 'p.product_id', '=', 'l.product_id')
-                ->where('p.stone_code', $code)->select('l.invoice_id')))
+                ->where('p.stone_code', $code)->select('l.invoice_id')));
+        SearchController::filter($rows, $request, 'sales');
+        $status = $request->validate(['status' => 'nullable|in:posted,proforma,reversed'])['status'] ?? null;
+        $rows->when($status, fn ($q) => $q->where('status', $status));
+        return $rows
             ->orderByDesc('id')->paginate(in_array($request->integer('per_page'), [25, 50, 100], true) ? $request->integer('per_page') : 30)->through(function ($row) {
             $row->net_minor = (string) $row->net_minor;
             $row->jalali_date = JalaliDate::fromGregorian($row->invoice_date);

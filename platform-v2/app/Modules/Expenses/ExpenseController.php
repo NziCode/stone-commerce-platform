@@ -12,6 +12,7 @@ use App\Modules\Ledger\Ledger;
 use App\Modules\Ledger\LedgerController;
 use App\Modules\Ledger\PayableCapacity;
 use Closure;
+use App\Modules\Lookup\SearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +60,7 @@ final class ExpenseController
         $code = StoneCode::filter($r);
         $q = DB::table('ac_expenses')->when($code !== null, fn ($query) => $query->whereIn('product_id',
             DB::table('ac_purchase_lines')->where('stone_code', $code)->select('product_id')));
+        SearchController::filter($q, $r, 'expenses');
         $from = ! empty($data['from']) ? LedgerController::date($data['from']) : null;
         $to = ! empty($data['to']) ? LedgerController::date($data['to']) : null;
         abort_if($from && $to && $from > $to, 422);
@@ -80,7 +82,7 @@ final class ExpenseController
             ->whereColumn('product_id', 'ac_expenses.product_id')->select('stone_code')->limit(1), 'party_name' => DB::table('ac_parties')->select('name_fa')
             ->whereColumn('id', 'ac_expenses.party_id')]);
 
-        return ['totals' => $totals, 'page' => $q->orderByDesc('id')->paginate(30)->through(fn ($row) => $this->display($row))];
+        return ['totals' => $totals, 'page' => $q->orderByDesc('id')->paginate(in_array($r->integer('per_page'), [25, 50, 100], true) ? $r->integer('per_page') : 30)->through(fn ($row) => $this->display($row))];
     }
 
     public function show(Request $r, int $id)

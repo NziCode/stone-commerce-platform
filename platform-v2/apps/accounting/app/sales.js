@@ -1,11 +1,13 @@
 'use client'
 
+import { ListSearch, useList, ListFooter } from './list-search'
+
 import { date as displayDate, moneyWithUnit } from '../../../packages/ui/values'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Accounts, ReferenceField, ReferencePicker, account, party, source } from './reference-picker'
-import { Badge, Button, Card,  digits, NumericField, number, PageHeader, Pagination, State } from '../../../packages/ui/accounting'
-import { DataCard, DocumentGrid, FilterRow, Field, FormSection, RowActions, SelectGroup, Toast } from '../../../packages/ui/controls'
+import { Accounts, ReferenceField, account, party, source } from './reference-picker'
+import { Badge, Button, Card,  digits, NumericField, number, PageHeader, State } from '../../../packages/ui/accounting'
+import { DataCard, DocumentGrid, Field, FormSection, RowActions, SelectGroup, Toast } from '../../../packages/ui/controls'
 import { DataTable } from '../../../packages/ui/data-table'
 import { panelUrl, request } from '../lib/api'
 
@@ -30,19 +32,17 @@ const fields = (keys, allocation, prefix = '', currency) => keys.map(name =>
 const storedFilter = name => typeof window === 'undefined' ? '' : localStorage.getItem('sales.' + name) || ''
 const formData = event => Object.fromEntries(new FormData(event.currentTarget))
 
-export default function Sales({ permissions, initialForm = false, initialId }) {
+export default function Sales({ permissions, initialForm = false, initialId, initialQuery }) {
   const [mode,setMode] = useState(initialForm ? 'new' : 'list')
   const [descending,setDescending] = useState(true)
-  const [pageSize,setPageSize] = useState(25)
-  const [savedCode,setSavedCode] = useState(() => storedFilter('stone-code'))
+  const search = useList(root,initialQuery,{q:storedFilter('stone-code'),status:storedFilter('status')})
+  const rows = search.result
   const [dirty,setDirty] = useState(false)
   const [draftVersion,setDraftVersion] = useState(0)
   const [error,setError] = useState(false)
   const [preview,setPreview] = useState(null)
   const formRef = useRef(null)
-  const [rows,setRows] = useState(null)
-  const [statusFilter,setStatusFilter] = useState(() => storedFilter('status'))
-  const [stoneCode,setStoneCode] = useState(() => storedFilter('stone-code'))
+
   const [sale,setSale] = useState(null)
   const [lineCount,setLineCount] = useState(1)
   const [message,setMessage] = useState('')
@@ -56,31 +56,16 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
     catch (cause) { setMessage(cause.message); setError(true) }
     finally { setBusy(false) }
   }
-  async function list(page = 1, code = savedCode, size = pageSize) {
-    setRows((await request(root + '?' + new URLSearchParams({page, stone_code:code, per_page:size}))).data)
-  }
   useEffect(() => {
-    const code = storedFilter('stone-code')
-    if (initialId) request(root + '/' + initialId).then(result => setSale(result.data))
-      .catch(cause => {setMessage(cause.message);setError(true)})
-    request(root + '?' + new URLSearchParams({stone_code:code, per_page:25}))
-      .then(result => setRows(result.data)).catch(cause => {setMessage(cause.message);setError(true)})
-  }, [initialId])
+    if (initialId) open(initialId).catch(cause => {setMessage(cause.message);setError(true)})
+  },[initialId])
   useEffect(() => {
     if (!dirty) return
     const warn = event => { event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  function applyFilters(code) {
-    setSavedCode(code)
-    localStorage.setItem('sales.stone-code',code)
-    run(() => list(1,code))
-  }
-  function changeStatus(status) {
-    setStatusFilter(status)
-    localStorage.setItem('sales.status',status)
-  }
+
   function addLine(focus = false) {
     if (lineCount >= 50) return
     setLineCount(lineCount + 1)
@@ -132,7 +117,7 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
       }
       if (intent === 'print') window.location.assign(panelUrl('/sale-print/?id=' + data.id))
       await open(path ? sale.id : data.id)
-      await list()
+      search.reload()
       setMode('list')
       setMessage('سند ثبت شد.')
     })
@@ -200,7 +185,7 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
     }
   },[estimate,mode,draftVersion])
 
-  const listed = rows ? rows.data.filter(row => !statusFilter || row.status === statusFilter).sort((a,b) => {
+  const listed = rows ? [...rows.data].sort((a,b) => {
     const order = String(a.jalali_date).localeCompare(String(b.jalali_date))
     return descending ? -order : order
   }) : []
@@ -214,30 +199,18 @@ export default function Sales({ permissions, initialForm = false, initialId }) {
       {mode === 'new' && <Button icon="arrow" onClick={() => {if (!dirty || window.confirm('تغییرات ذخیره نشده است. به فهرست برگردیم؟')) {setDirty(false);setMode('list')}}}>فهرست فروش</Button>}
     </PageHeader>
     <Toast message={message} error={error}/>
-    {mode === 'list' && <DataCard toolbar={<form className="w-100 m-0" onSubmit={event => {event.preventDefault();applyFilters(stoneCode)}}><FilterRow>
-        <Field label="کد سنگ" search><input placeholder="جست‌وجو با کد سنگ" value={stoneCode} onChange={event => setStoneCode(event.target.value)} maxLength={100}/></Field>
-        <Field label="وضعیت در این صفحه"><select value={statusFilter} onChange={event => changeStatus(event.target.value)}><option value="">همه</option>
-          <option value="proforma">پیش‌فاکتور</option><option value="posted">ثبت‌شده</option><option value="reversed">معکوس‌شده</option></select></Field>
-        <Button type="submit" icon="search" disabled={busy}>نمایش فروش‌ها</Button>
-        <Button type="button" disabled={busy} onClick={() => {setStoneCode('');changeStatus('');applyFilters('')}}>پاک‌کردن فیلتر</Button>
-        <ReferencePicker name="sale_lookup" label="یافتن سند فروش" lookup={{kind:'sale'}} onPick={id => id && run(() => open(id))}/>
-        <Field label="ردیف در صفحه"><select value={pageSize} onChange={event => {
-          const size = Number(event.target.value)
-          setPageSize(size)
-          run(() => list(1,savedCode,size))
-        }}>{[25,50,100].map(size => <option key={size} value={size}>{digits(size)}</option>)}</select></Field>
-      </FilterRow>        <div className="d-flex flex-wrap gap-1 mt-1">
-          {savedCode && <button className="btn btn-sm" type="button" onClick={() => {setStoneCode('');applyFilters('')}}>کد سنگ: {savedCode} ×</button>}
-          {statusFilter && <button className="btn btn-sm" type="button" onClick={() => changeStatus('')}><Badge status={statusFilter}/> ×</button>}
-        </div>
-</form>} footer={rows && <Pagination current={rows.current_page} last={rows.last_page} busy={busy} onPage={page => run(() => list(page))}/>}>
+    {mode === 'list' && <DataCard toolbar={<ListSearch list={search} count={rows?.total} placeholder="شمارهٔ سند، خریدار یا کد سنگ">
+      <Field label="وضعیت"><select name="status" defaultValue={new URLSearchParams(search.filters).get('status') || ''}>
+        <option value="">همه</option><option value="proforma">پیش‌فاکتور</option><option value="posted">ثبت‌شده</option><option value="reversed">معکوس‌شده</option>
+      </select></Field>
+    </ListSearch>} footer={<ListFooter list={search} page={rows}/>}>
       {busy && !rows ? <State kind="loading">در حال دریافت فروش‌ها…</State> : listed.length ? <>
         <DataTable><thead><tr><th data-table-action aria-label="انتخاب ردیف"/><th>شمارهٔ سند</th><th>خریدار</th><th aria-sort={descending?'descending':'ascending'}><button className="btn btn-ghost-secondary btn-sm" onClick={() => setDescending(!descending)}>تاریخ {descending?'↓':'↑'}</button></th><th>وضعیت</th><th>خالص سند</th><th>جزئیات</th></tr></thead>
           <tbody>{listed.map(row => <tr key={row.id} data-row-id={row.id} tabIndex={0} className="data-row"><td data-table-action><input type="checkbox" className="form-check-input m-0" data-row-select aria-label={'انتخاب سند ' + digits(row.id)}/></td><td><button type="button" data-open-row className="btn btn-sm btn-link p-0" onClick={() => run(() => open(row.id))}>{row.invoice_number ? 'فاکتور ' + digits(row.invoice_number) : row.proforma_number ? 'پیش‌فاکتور ' + digits(row.proforma_number) : 'پیش‌نویس'}</button></td><td><div className="d-flex align-items-center gap-2"><span className="avatar avatar-sm bg-azure-lt">{row.buyer_name?.[0] ?? '—'}</span>{row.buyer_name ?? '—'}</div></td><td><bdi>{displayDate(row.jalali_date)}</bdi></td><td><Badge status={row.status}/></td>
             <td>{displayMoney(row.net_minor,row.currency_code)}</td><td data-table-action><RowActions><button className="dropdown-item" disabled={busy} onClick={() => run(() => open(row.id))}>بازکردن سند</button><a className="dropdown-item" href={panelUrl('/sale-print/?id=' + row.id)} target="_blank" rel="noopener">نمای چاپ</a></RowActions></td></tr>)}</tbody>
           <tfoot>{[...pageTotals].map(([currency,value]) => <tr key={currency}><th colSpan={5}>جمع ردیف‌های نمایش‌داده‌شده</th><td>{displayMoney(value,currency)}</td><td/></tr>)}</tfoot>
         </DataTable>
-      </> : <State>{rows ? 'سندی برای این جست‌وجو وجود ندارد.' : 'برای دیدن فهرست، «نمایش فروش‌ها» را بزنید.'}</State>}
+      </> : <State>{rows ? 'سندی برای این جست‌وجو وجود ندارد.' : 'در حال دریافت فروش‌ها…'}</State>}
     </DataCard>}
     {write && mode === 'new' && <form key={draftVersion} ref={formRef} data-document-form data-unsaved={dirty || undefined} className="row g-2 align-items-start" onChange={() => setDirty(true)} onSubmit={create}>
       <div className="col-12 vstack gap-3">

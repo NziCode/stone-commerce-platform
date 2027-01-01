@@ -1,8 +1,10 @@
 'use client'
 
+import { ListSearch, useList } from './list-search'
+
 import { PageHeader, StatusBadge } from '../../../packages/ui/accounting'
 
-import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { DataCard, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { date as displayDate, moneyWithUnit, digits } from '../../../packages/ui/values'
 
@@ -40,10 +42,10 @@ function field(key, options, action) {
   return options ? <label className="field" key={key}><span className="form-label">{names[key]}</span><select className="form-select" name={key}>{Object.entries(options).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
     : <ReferenceField key={key} name={key} label={names[key]} lookup={lookups[key]} required={key.endsWith('_account_id') && lookups[key]?.kind === 'account' && action !== 'transition'}/>
 }
-export default function Cheques({ title, permissions }) {
+export default function Cheques({ title, permissions, initialQuery, initialId }) {
   const [action, setAction] = useState('received')
-  const [calendarKey,setCalendarKey] = useState(0)
-  const [rows, setRows] = useState([])
+  const search = useList('/finance/cheques',initialQuery,initialId?{id:initialId}:'')
+  const rows = search.result?.rows || []
   const [books, setBooks] = useState([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -74,17 +76,11 @@ export default function Cheques({ title, permissions }) {
     run(async () => {
       const { data } = await request('/finance/' + path, { method:'POST', body, idempotencyKey:key })
       setCommand(null)
+      search.reload()
       setMessage('ثبت شد. شناسه ' + data.id + (data.status ? ' · ' + statuses[data.status] : ''))
     })
   }
-  function calendar(e) {
-    e.preventDefault()
-    const params = new URLSearchParams(read(e.currentTarget))
-    if (e.nativeEvent.submitter?.value === 'excel') {
-      params.set('format','excel')
-      run(() => download('/finance/cheques?' + params))
-    } else run(async () => setRows((await request('/finance/cheques?' + params)).data.rows))
-  }
+
   return <>
     <PageHeader title={title}>
       {edit && <button className="btn btn-primary" disabled={busy} onClick={() => run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}>نمایش دسته‌چک‌ها</button>}
@@ -101,16 +97,22 @@ export default function Cheques({ title, permissions }) {
       </FormSection></form>
     </>}
     
-    <DataCard title="تقویم سررسید" toolbar={<form className="w-100 m-0" key={calendarKey} onSubmit={calendar}><FilterRow>
+    {initialId && rows[0] && <article className="card card-body">
+      <h3>چک {digits(rows[0].cheque_number)} · {rows[0].bank_name}</h3>
+      <p>{rows[0].party_name} · {moneyWithUnit(rows[0].amount_minor,rows[0].currency_code)} · سررسید {displayDate(rows[0].due_on)}</p>
+      <a href="#cheques">بازگشت به فهرست</a>
+    </article>}
+    <DataCard title="تقویم سررسید"  toolbar={<ListSearch list={search} count={search.result?.rows.length} placeholder="شمارهٔ چک، بانک یا طرف‌حساب"
+      extra={<button type="button" className="btn btn-outline-secondary" disabled={search.loading} onClick={()=>run(()=>download('/finance/cheques?all=1&format=excel&'+search.filters))}>خروجی اکسل</button>}>
       {['from','to','bank','party_id'].map(key => field(key))}
-      {field('status', {'':'همه چک‌های باز',...statuses})}
+      {field('status', {'':'همه وضعیت‌ها',...statuses})}
       {field('direction', {'':'هر دو جهت',...directionLabels})}
-      <button className="btn btn-primary" disabled={busy}>نمایش سررسیدها</button><button className="btn btn-outline-secondary" disabled={busy} value="excel">خروجی اکسل</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setCalendarKey(calendarKey+1);setRows([])}}>پاک‌کردن فیلتر</button>
-    </FilterRow></form>}>{rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+
+    </ListSearch>}>{rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{['شناسه','شماره','جهت','طرف','بانک','سررسید','مبلغ','وضعیت'].map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}><td>{row.id}</td><td>{directionLabels[row.direction]} {digits(row.cheque_number)}</td><td>{directionLabels[row.direction]}</td><td>{row.party_name ?? '—'}</td><td>{row.bank_name}</td>
         <td>{row.overdue ? <strong>{displayDate(row.due_jalali ?? row.due_on)} · گذشته از موعد</strong> : displayDate(row.due_on)}</td>
         <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td><StatusBadge status={row.status} label={statuses[row.status]}/></td></tr>)}</tbody>
-    </table></div> : <EmptyState>چکی برای این فیلتر یافت نشد.</EmptyState>}</DataCard>
+    </table></div> : <EmptyState>{search.loading?'در حال دریافت چک‌ها…':!search.result?'هنوز بارگذاری نشده':search.filters?'چکی برای این فیلتر یافت نشد.':'هنوز چکی ثبت نشده است.'}</EmptyState>}</DataCard>
   </section>
   </>
 }

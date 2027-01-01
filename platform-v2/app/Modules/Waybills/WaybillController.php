@@ -12,6 +12,7 @@ use App\Modules\Ledger\Ledger;
 use App\Modules\Ledger\LedgerController;
 use App\Modules\Ledger\PayableCapacity;
 use Closure;
+use App\Modules\Lookup\SearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -110,6 +111,7 @@ final class WaybillController
     {
         $this->allow($request);
         $query = DB::table('ac_waybills');
+        SearchController::filter($query, $request, 'waybills');
         $code = StoneCode::filter($request);
         if ($code !== null) {
             $query->whereIn('id', DB::table('ac_waybill_lines as w')->join('ac_purchase_lines as p', 'p.id', '=', 'w.purchase_line_id')

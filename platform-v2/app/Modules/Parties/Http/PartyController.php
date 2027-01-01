@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Modules\Core\Infrastructure\AuditTrail;
 use App\Modules\Core\Infrastructure\PostingTransaction;
 use App\Modules\Parties\Infrastructure\Party;
-use Illuminate\Database\Eloquent\Builder;
+use App\Modules\Lookup\SearchText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Cursor;
@@ -33,12 +33,7 @@ final readonly class PartyController
         $filters = $request->validate(['q' => 'nullable|string|max:191', 'role' => [Rule::in(self::ROLES)], 'active' => 'boolean', 'limit' => 'integer|min:1|max:100', 'cursor' => 'string|max:512']);
         $query = Party::query()->orderBy('id');
         if (isset($filters['q'])) {
-            $like = '%'.strtr((string) $filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->where(function (Builder $conditions) use ($like): void {
-                $conditions->whereRaw("name_fa LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("name_en LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("party_code LIKE ? ESCAPE '!'", [$like]);
-            });
+            SearchText::apply($query, ['name_fa', 'name_en', 'party_code'], $filters['q']);
         }
         if (isset($filters['role'])) {
             $query->whereIn('id', DB::table('ac_party_roles')->select('party_id')->where('role_code', $filters['role']));
@@ -57,9 +52,10 @@ final readonly class PartyController
                 && is_bool($payload['_pointsToNextItems'] ?? null), 422);
             $cursor = new Cursor(['id' => $id], $payload['_pointsToNextItems']);
         }
+        $total = (clone $query)->count();
         $page = $query->cursorPaginate((int) ($filters['limit'] ?? 25), ['*'], 'cursor', $cursor);
 
-        return response()->json(['items' => $page->getCollection()->map(fn (Party $party): array => $party->payload())->all()] + ($page->nextCursor() ? ['nextCursor' => $page->nextCursor()->encode()] : []));
+        return response()->json(['total' => $total, 'items' => $page->getCollection()->map(fn (Party $party): array => $party->payload())->all()] + ($page->nextCursor() ? ['nextCursor' => $page->nextCursor()->encode()] : []));
     }
 
     public function show(Request $request, string $id): JsonResponse

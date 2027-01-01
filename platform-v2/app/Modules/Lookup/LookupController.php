@@ -6,10 +6,8 @@ namespace App\Modules\Lookup;
 
 use App\Modules\Core\Domain\JalaliDate;
 use App\Modules\Core\Presentation\AccountingDisplay;
-use App\Modules\Core\Domain\StoneCode;
 use App\Modules\Purchases\PurchaseService;
 use App\Modules\Sales\SaleService;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -81,12 +79,7 @@ final class LookupController
             $query->where('t.id', $f['selected']);
         }
         if (isset($f['q'])) {
-            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], StoneCode::normalize($f['q']) ?? '').'%';
-            $query->where(function (Builder $where) use ($search, $like): void {
-                foreach ($search as $column) {
-                    $where->orWhereRaw("LOWER(COALESCE($column, '')) LIKE ? ESCAPE '!'", [$like]);
-                }
-            });
+            SearchText::apply($query, $search, $f['q']);
         }
         $rows = $query->orderByDesc('t.id')->simplePaginate(15);
         $items = $rows->getCollection()->map(fn ($row) => $this->display($row, $kind));

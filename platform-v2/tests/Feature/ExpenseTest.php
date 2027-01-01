@@ -82,6 +82,8 @@ it('posts expenses by every funding method and tracks settlements without repeat
     $this->patchJson("/api/v1/expense-categories/$category", ['label' => 'غیرفعال', 'is_active' => false, 'parent_id' => 1])->assertOk();
     $this->postJson($base, $input + $credit + ['funding' => 'payable'], ['Idempotency-Key' => 'expense-inactive'])->assertUnprocessable();
     $this->getJson($base.'?product_id='.$stone.'&from=1405-01-01&to=1405-01-01')->assertOk()->assertJsonPath('totals.0.total_minor', '400');
+    $this->getJson($base.'?q=PENSE-۱')->assertOk()->assertJsonPath('page.total', 4)->assertJsonPath('totals.0.total_minor', '400');
+    $this->getJson($base.'?q=missing')->assertJsonCount(0, 'totals');
     $this->getJson($base.'?stone_code=EXPENSE-1')->assertOk()->assertJsonPath('page.total', 4)
         ->assertJsonPath('page.data.0.stone_code', 'expense-1');
     $this->getJson("$base/$payable")->assertOk()->assertJsonPath('stone_code', 'expense-1');

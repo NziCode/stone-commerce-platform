@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { CommandSearch } from './command-search'
+import { IconSearch } from '@tabler/icons-react'
 import { Modal } from './controls'
 
-export function WorkspaceTools({ links, children, references }) {
+export function WorkspaceTools({ links, children, permissions, request }) {
   const [dialog,setDialog] = useState('')
-  const [query,setQuery] = useState('')
   const [recent,setRecent] = useState([])
   function launch() {
-    setQuery('')
     setRecent(JSON.parse(sessionStorage.getItem('accounting.recent-sales') || '[]'))
     setDialog('search')
   }
@@ -41,27 +41,14 @@ export function WorkspaceTools({ links, children, references }) {
     return () => window.removeEventListener('keydown',shortcuts)
   },[])
   const close = () => setDialog('')
-  const matching = links.filter(([,label]) => label.includes(query.trim()))
-  const canSeeSales = links.some(([id]) => id === 'sales')
   return <>
     <div className="d-flex align-items-center gap-2 accounting-command">
       {children}
-      <button className="btn btn-sm btn-outline-secondary" type="button" onClick={launch}>جست‌وجو <kbd dir="ltr">Ctrl+K</kbd></button>
+      <button className="btn btn-sm btn-outline-secondary" type="button" onClick={launch} aria-label="جست‌وجو"><IconSearch size={20}/><span>جست‌وجوی سند و طرف‌حساب</span> <kbd dir="ltr">Ctrl+K</kbd></button>
       <button className="btn btn-sm btn-ghost-secondary" type="button" onClick={() => setDialog('help')} aria-label="راهنمای میانبرها">؟</button>
     </div>
     {dialog === 'search' && <Modal title="جست‌وجو و دسترسی سریع" onClose={close}>
-      <input className="form-control mb-2" autoFocus aria-label="نام صفحه" placeholder="نام صفحه" value={query} onChange={event => setQuery(event.target.value)}
-        onKeyDown={event => { if (event.key === 'Enter' && matching.length) { location.hash = matching[0][0];close() } }}/>
-      <div className="list-group mb-2">
-        {matching.map(([id,label]) => <a className="list-group-item list-group-item-action py-1" key={id} href={'#'+id} onClick={close}>{label}</a>)}
-      </div>
-      {references?.(close)}
-      {canSeeSales && !!recent.length && <div className="mt-2">
-        <h3 className="h5">آخرین سندهای باز</h3>
-        <div className="d-flex flex-wrap gap-2">{recent.map(id => <a key={id} href={'#sales/' + id} onClick={close}>
-          سند فروش {new Intl.NumberFormat('fa-IR').format(id)}
-        </a>)}</div>
-      </div>}
+      <CommandSearch links={links} request={request} permissions={permissions} recent={recent} close={close}/>
     </Modal>}
     {dialog === 'help' && <Modal title="میانبرهای صفحه‌کلید" onClose={close}>
       <dl className="mb-0">

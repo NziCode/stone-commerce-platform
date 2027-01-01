@@ -1,10 +1,12 @@
 'use client'
 
-import { DataCard, FilterRow, FormGrid, FormSection, EmptyState, RowActions } from '../../../packages/ui/controls'
+import { ListSearch, useList } from './list-search'
+
+import { DataCard, FormGrid, FormSection, EmptyState, RowActions } from '../../../packages/ui/controls'
 
 import { date as displayDate, moneyWithUnit, number, digits } from '../../../packages/ui/values'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Accounts, ReferenceField, account, fund, party, source } from './reference-picker'
 import { panelUrl, request } from '../lib/api'
 
@@ -20,14 +22,17 @@ const waybillChoices = {id:{kind:'waybill-reverse'},driver_id:party('driver'),pa
 const field = (name,prefix='',required=false,lookup=waybillChoices[name]) =>
   <ReferenceField key={name} name={prefix+name} label={names[name]} required={required} lookup={lookup}
     defaultValue={name==='advance_irr'?'0':undefined}/>
-export default function Waybills({admin = false}) {
+export default function Waybills({admin = false, initialQuery, initialId}) {
   const [lines,setLines]=useState(1)
-  const [filterVersion,setFilterVersion]=useState(0)
-  const [list,setList]=useState(null)
+  const search = useList('/waybills',initialQuery,'',!admin)
+  const list = search.result
   const [bill,setBill]=useState(null)
   const [message,setMessage]=useState('')
   const [busy,setBusy]=useState(false)
   const [pending,setPending]=useState(null)
+  useEffect(()=>{
+    if(initialId && !admin) request('/waybills/'+initialId).then(({data})=>setBill(data)).catch(e=>setMessage(e.message))
+  },[initialId,admin])
   async function run(task) {
     setBusy(true);setMessage('')
     try { await task() }
@@ -76,11 +81,10 @@ export default function Waybills({admin = false}) {
     </FormSection></form>
     {admin?<form className="m-0" onSubmit={e=>{e.preventDefault();const {id,date}=read(e.currentTarget);save('/waybills/'+id+'/reverse',{date})}}>
       <FormSection disabled={busy} title="معکوس بارنامه">{field('id','',true)}{field('date','',true)}<button className="btn btn-danger">ثبت سند معکوس</button></FormSection>
-    </form>:<>    <DataCard title="گردش رانندگان" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const query=new URLSearchParams(read(e.currentTarget));run(async()=>setList((await request('/waybills?'+query)).data))}}><FilterRow>
-      {field('driver_id')}{field('stone_code')}<label className="form-check form-switch"><input className="form-check-input" type="checkbox" name="unpaid" value="1"/><span className="form-check-label">فقط پرداختنی</span></label>
-      <button className="btn btn-primary" disabled={busy}>نمایش گردش و مانده</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setFilterVersion(filterVersion+1);setList(null)}}>پاک‌کردن فیلتر</button>
-    </FilterRow></form>}>
-    {!list && <EmptyState>فیلترهای مورد نظر را اعمال کنید.</EmptyState>}
+    </form>:<>    <DataCard title="گردش رانندگان" toolbar={<ListSearch list={search} count={list?.rows.length} placeholder="شماره، راننده، پلاک یا کد سنگ">
+      {field('driver_id')}<label className="form-check form-switch"><input className="form-check-input" type="checkbox" name="unpaid" value="1"/><span className="form-check-label">فقط پرداختنی</span></label>
+    </ListSearch>}>
+    {!list && <EmptyState>در حال دریافت بارنامه‌ها…</EmptyState>}
     {list&&<>{list.driver&&<><p>{list.driver.name_fa} · مانده علی‌الحساب {moneyWithUnit(list.advance_balance_irr,"IRR")}</p><ul>{list.advance_movements.map((item,i)=><li key={i}>{displayDate(item.jalali_date)} · سند {digits(item.journal_id)} · {moneyWithUnit(item.amount_irr,"IRR")}</li>)}</ul></>}<ul>{list.drivers.map(row=><li key={row.driver_id}>{row.driver_name ?? '—'} · مانده {moneyWithUnit(row.outstanding_irr,"IRR")} <a href={panelUrl('/waybill-print/?driver='+row.driver_id)} target="_blank" rel="noopener">چاپ حساب</a></li>)}</ul>
       <div className="table-responsive"><table className="table table-vcenter card-table table-hover">
         <thead><tr><th>بارنامه</th><th>راننده</th><th>تاریخ</th><th>کرایه</th><th>علی‌الحساب</th><th>تسویه</th><th>مانده</th><th>گزینه‌ها</th></tr></thead>

@@ -7,6 +7,7 @@ namespace App\Modules\Purchases;
 use App\Modules\Core\Domain\JalaliDate;
 use App\Modules\Core\Domain\StoneCode;
 use App\Modules\Ledger\LedgerController;
+use App\Modules\Lookup\SearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,8 +24,10 @@ final class PurchaseController
         $rows = DB::table('ac_purchase_invoices')->select('ac_purchase_invoices.*')->selectSub(
             DB::table('ac_parties')->select('name_fa')->whereColumn('id', 'ac_purchase_invoices.supplier_id'), 'supplier_name'
         )->when($code !== null, fn ($query) => $query->whereIn('id',
-            DB::table('ac_purchase_lines')->where('stone_code', $code)->select('invoice_id')))
-            ->orderByDesc('id')->paginate(30);
+            DB::table('ac_purchase_lines')->where('stone_code', $code)->select('invoice_id')));
+        SearchController::filter($rows, $request, 'purchases');
+        $rows = $rows
+            ->orderByDesc('id')->paginate(in_array($request->integer('per_page'), [25, 50, 100], true) ? $request->integer('per_page') : 30);
 
         return $rows->through(function ($invoice) {
             $invoice->jalali_date = JalaliDate::fromGregorian($invoice->invoice_date);

@@ -1,12 +1,14 @@
 'use client'
 
-import { PageHeader, Pagination } from '../../../packages/ui/accounting'
+import { ListSearch, useList, ListFooter } from './list-search'
 
-import { DataCard, FilterRow, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
+import { PageHeader } from '../../../packages/ui/accounting'
+
+import { DataCard, FormGrid, FormSection, EmptyState } from '../../../packages/ui/controls'
 
 import { date as displayDate, moneyWithUnit } from '../../../packages/ui/values'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Accounts, ReferenceField, account, fund, party, source } from './reference-picker'
 import { request } from '../lib/api'
 
@@ -20,10 +22,9 @@ const expenseChoices = {id:{kind:'category'},parent_id:{kind:'category',params:{
 const field=(key,required=false,lookup=expenseChoices[key],currency) =>
   <ReferenceField currency={currency} key={key} name={key} label={labels[key]} required={required} lookup={lookup}/>
 const read=e=>Object.fromEntries([...new FormData(e.currentTarget)].filter(([,v])=>v!==''))
-export default function Expenses({ title, permissions }) {
-  const [filterVersion,setFilterVersion]=useState(0)
-  const [rows,setRows]=useState(null)
-  const [filters,setFilters]=useState('')
+export default function Expenses({ title, permissions, initialQuery, initialId }) {
+  const search = useList('/expenses',initialQuery)
+  const rows = search.result
   const [detail,setDetail]=useState(null)
   const [categories,setCategories]=useState([])
   const [funding,setFunding]=useState('cash')
@@ -38,11 +39,9 @@ export default function Expenses({ title, permissions }) {
     finally { setBusy(false) }
   }
   async function open(id) { setDetail((await request('/expenses/'+id)).data) }
-  async function list(params=filters,page=1) {
-    const query=new URLSearchParams(params)
-    query.set('page',String(page))
-    setRows((await request('/expenses?'+query)).data)
-  }
+  useEffect(()=>{
+    if(initialId) request('/expenses/'+initialId).then(({data})=>setDetail(data)).catch(e=>setMessage(e.message))
+  },[initialId])
   function command(path,body) {
     const signature=JSON.stringify([path,body])
     const key=pending?.signature===signature ? pending.key : crypto.randomUUID()
@@ -51,7 +50,7 @@ export default function Expenses({ title, permissions }) {
       const result=(await request(path,{method:'POST',body,idempotencyKey:key})).data
       setPending(null)
       await open(path==='/expenses'?result.id:detail.id)
-      await list()
+      search.reload()
       setMessage('ثبت شد.')
     })
   }
@@ -80,17 +79,16 @@ export default function Expenses({ title, permissions }) {
         <button data-save className="btn btn-primary">ثبت قطعی</button></FormSection></form>
     </>}
     
-    <DataCard title="گردش هزینه‌ها" toolbar={<form className="w-100 m-0" key={filterVersion} onSubmit={e=>{e.preventDefault();const params=new URLSearchParams(read(e)).toString();setFilters(params);run(()=>list(params))}}><FilterRow>
-      {['from','to','category_id','product_id','stone_code'].map(k=>field(k))}<button className="btn btn-primary" disabled={busy}>نمایش هزینه‌ها</button><button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={()=>{setFilterVersion(filterVersion+1);setFilters('');run(()=>list(''))}}>پاک‌کردن فیلتر</button>
-    </FilterRow></form>} footer={rows && <Pagination current={rows.page.current_page}
-      last={rows.page.last_page} busy={busy} onPage={page => run(() => list(filters,page))}/>}>
+    <DataCard title="گردش هزینه‌ها" toolbar={<ListSearch list={search} count={rows?.page.total} placeholder="شرح هزینه یا کد سنگ">
+      {['from','to','category_id','product_id'].map(k=>field(k))}
+    </ListSearch>} footer={<ListFooter list={search} page={rows?.page}/>}>
       {rows?.page.data.length ? <div className="table-responsive"><table className="table table-vcenter card-table table-hover">
       <thead><tr><th>تاریخ</th><th>شرح</th><th>طرف‌حساب</th><th>کد سنگ</th><th>مبلغ</th></tr></thead>
       <tbody>{rows.page.data.map(row=><tr key={row.id}><td>{displayDate(row.jalali_date)}</td>
         <td><button className="btn btn-sm btn-outline-secondary" disabled={busy} onClick={()=>run(()=>open(row.id))}>{row.description}</button></td>
         <td>{row.party_name ?? '—'}</td><td><bdi>{row.stone_code ?? '—'}</bdi></td><td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td></tr>)}</tbody>
       <tfoot>{rows.totals.map(row=><tr key={row.currency_code}><th colSpan={4}>جمع فیلتر</th><td>{moneyWithUnit(row.total_minor,row.currency_code)}</td></tr>)}</tfoot>
-    </table></div> : <EmptyState>{rows ? 'هزینه‌ای یافت نشد.' : 'بازه یا فیلتر هزینه را انتخاب کنید.'}</EmptyState>}
+    </table></div> : <EmptyState>{rows ? 'هزینه‌ای یافت نشد.' : 'در حال دریافت هزینه‌ها…'}</EmptyState>}
     </DataCard>
     {detail&&<article className="card card-body mt-3"><h3>هزینه {detail.id}</h3><p>{detail.description} · {displayDate(detail.jalali_date)} · {moneyWithUnit(detail.amount_minor,detail.currency_code)}</p>
       <p>مانده {moneyWithUnit(detail.outstanding_minor,detail.currency_code)} · سنگ {detail.product_id??'—'} · کد سنگ <bdi>{detail.stone_code ?? '—'}</bdi> · انبار {detail.warehouse_reference??'—'}</p>

@@ -118,3 +118,6 @@ Route::middleware(['auth:sanctum', 'throttle:60,1', 'cache.headers:no_store;priv
 
 Route::get('lookups/{kind}', LookupController::class)
     ->middleware(['auth:sanctum', 'throttle:120,1', 'cache.headers:no_store;private']);
+
+Route::get('search', \App\Modules\Lookup\SearchController::class)
+    ->middleware(['auth:sanctum', 'throttle:120,1', 'cache.headers:no_store;private']);
