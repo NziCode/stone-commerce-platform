@@ -157,7 +157,7 @@ export function SearchPicker({ name, label, lookup, load, required = false, defa
       {current?.error && <p role="alert">فهرست دریافت نشد. <button type="button" onClick={() => setRetry(retry + 1)}>تلاش دوباره</button></p>}
       {current?.data && <>
         {!current.data.items.length && <p role="status">گزینه‌ای یافت نشد.</p>}
-        <ul>{current.data.items.map(item => <li key={item.id}><button type="button" data-pick-option={item.id} onClick={() => finish(item)}><strong>{item.label.split(' · ')[0]}</strong><small>{item.label.split(' · ').slice(1).join(' · ')}</small></button></li>)}</ul>
+        <ul>{current.data.items.map(item => <li key={item.id}><button type="button" data-pick-option={item.id} onClick={() => finish(item)}><strong>{item.name ?? item.label.split(' · ')[0]}</strong><small>{item.description ?? item.label.split(' · ').slice(1).join(' · ')}</small></button></li>)}</ul>
         <div className="row">
           {page > 1 && <button type="button" onClick={() => setPage(page - 1)}>قبلی</button>}
           {current.data.has_more && <button type="button" onClick={() => setPage(page + 1)}>بعدی</button>}

@@ -89,6 +89,17 @@ final class LedgerReports
             return Workbook::download($report, $rows ? [array_keys($rows[0]), ...$rows] : []);
         }
 
-        return ['rows' => $rows, 'opening_minor' => $opening, 'closing_minor' => $running];
+        $result = ['rows' => $rows, 'opening_minor' => $opening, 'closing_minor' => $running];
+        if ($report === 'trial') {
+            $result['account_labels'] = DB::table('ac_accounts')
+                ->whereIntegerInRaw('id', array_column($rows, 'account_id'))
+                ->get(['id', 'code', 'name_fa'])
+                ->mapWithKeys(fn ($account) => [$account->id => $account->code.' · '.$account->name_fa]);
+        } elseif ($report === 'party') {
+            $result['party_labels'] = DB::table('ac_parties')
+                ->whereIntegerInRaw('id', array_column($rows, 'party_id'))->pluck('name_fa', 'id');
+        }
+
+        return $result;
     }
 }

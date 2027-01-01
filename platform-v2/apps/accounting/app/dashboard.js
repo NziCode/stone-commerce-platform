@@ -14,9 +14,9 @@ const jalali = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
 const report = (name, query, signal) =>
   request('/reports/' + name + (query ? '?' + query : ''), {signal}).then(result => result.data)
 
-function reportingMonths() {
+function reportingMonths(now) {
   const days = new Map()
-  const dateCursor = new Date()
+  const dateCursor = new Date(now)
   for (let offset = 0; offset < 195 && days.size < 7; offset++) {
     const day = jalali.format(dateCursor).replaceAll('/','-')
     const month = day.slice(0,7)
@@ -105,11 +105,17 @@ export default function Dashboard({ operational }) {
   useEffect(() => {
     const controller = new AbortController()
     const {signal} = controller
-    const months = reportingMonths()
+    const now = Date.now()
+    const months = reportingMonths(now)
     const currentMonth = months.at(-1)
     const previousDay = months.at(-2).to
+    const today = currentMonth.to
+    const yesterday = jalali.format(now-86400000).replaceAll('/','-')
     Promise.all([
-      Promise.all([...snapshotNames,'upcoming-cheques'].map(name => report(name,'',signal))),
+      Promise.all(snapshotNames.map(name => report(name,'',signal))),
+      report('upcoming-cheques','from='+today,signal),
+      report('upcoming-cheques','from=1200-01-01&to='+yesterday,signal),
+      report('upcoming-cheques','from='+today+'&to='+today,signal),
       Promise.all(snapshotNames.map(name => report(name,'to=' + previousDay,signal))),
       Promise.all(months.map(({label,from,to}) =>
         report('cash-flow','from=' + from + '&to=' + to,signal).then(data => ({...data,label})))),
@@ -118,8 +124,10 @@ export default function Dashboard({ operational }) {
           const journals = [...new Map(data.rows.map(row => [row.journal_id,row])).values()]
           return { recent:journals.reverse().slice(0,5), today:journals.filter(row => row.jalali_date === currentMonth.to).length }
         }) : {recent:[],today:0},
-    ]).then(([snapshots,previous,flows,documents]) => setResults({snapshots,previous,flows,documents}))
-      .catch(cause => { if (cause.name !== 'AbortError') setError(true) })
+    ]).then(([snapshots,upcoming,past,due,previous,flows,documents]) => {
+      if (!signal.aborted) setResults({snapshots,upcoming,past,due,previous,flows,documents})
+    })
+      .catch(() => { if (!signal.aborted) setError(true) })
     return () => controller.abort()
   },[retry,operational])
 
@@ -132,10 +140,10 @@ export default function Dashboard({ operational }) {
   },[currency,retry])
   const balance = index => BigInt(results?.snapshots[index].totals.find(row => row.currency === currency)?.balance_minor ?? '0')
 
-  const today = reportingMonths().at(-1).to
-  const cheques = results?.snapshots[3].page.data ?? []
-  const overdue = cheques.filter(row => row.due_on && row.due_on.replaceAll('/','-') < today)
-  const dueToday = cheques.filter(row => row.due_on && row.due_on.replaceAll('/','-') === today)
+  const cheques = results?.upcoming.page.data ?? []
+  const overdue = results?.past.page.data ?? []
+  const pastCount = results?.past.page.total
+  const todayCount = results?.due.page.total
   const delta = index => {
     const value = balance(index)
     const previous = BigInt(results?.previous[index]?.totals.find(row => row.currency === currency)?.balance_minor ?? '0')
@@ -153,8 +161,8 @@ export default function Dashboard({ operational }) {
       : !results ? <State kind="loading">در حال دریافت گزارش‌ها…</State> : <>
       <div className="x-kpis">
         {['ماندهٔ نقدینگی','مطالبات','بدهی‌ها','چک‌های آتی'].map((label,index) =>
-          <section className={'x-kpi' + (index === 3 && overdue.length ? ' overdue' : '')} key={label}>
-            <div><strong className={index !== 3 && String(balance(index)).length >= 8 ? 'long-value' : undefined}>{index === 3 ? digits(cheques.length) : money(balance(index),currency)}</strong>
+          <section className={'x-kpi' + (index === 3 && pastCount ? ' overdue' : '')} key={label}>
+            <div><strong className={index !== 3 && String(balance(index)).length >= 8 ? 'long-value' : undefined}>{index === 3 ? digits(results.upcoming.page.total) : money(balance(index),currency)}</strong>
               <span>{label} {index !== 3 && ' · ' + currencies[currency]}</span></div>
             <i><Icon name={['bank','up','down','calendar'][index]}/></i>
           </section>)}
@@ -162,17 +170,17 @@ export default function Dashboard({ operational }) {
       <div className="home-grid"><div>
       <section className="card">
         <div className="card-header"><h2 className="card-title">نیازمند اقدام</h2>
-          <span>{digits(overdue.length)} چک گذشته · {digits(dueToday.length)} امروز</span></div>
-      {dueToday.length > 0 && <div className="queue-row"><i className="q-dot"/><div>{digits(dueToday.length)} چک امروز سررسید می‌شود
+          <span>{digits(pastCount)} چک گذشته · {digits(todayCount)} امروز</span></div>
+      {todayCount > 0 && <div className="queue-row"><i className="q-dot"/><div>{digits(todayCount)} چک امروز سررسید می‌شود
         <small>برای وصول یا پرداخت بررسی کنید</small></div><a className="btn btn-primary" href="#cheques">بررسی چک‌ها</a></div>}
       {debtors?.currency === currency && !debtors.error && debtors.rows.length > 0 && <div className="queue-row"><i className="q-dot wait"/>
         <div>بیشترین مانده‌ی بدهکار: {debtors.rows[0].party || debtors.rows[0].account}
           <small><bdi>{moneyWithUnit(debtors.rows[0].balance_minor,debtors.rows[0].currency)}</bdi></small></div>
         <a className="btn" href="#statements">صورتحساب</a></div>}
-      {!dueToday.length && !overdue.length && <div className="all-clear">✓ چک سررسیدشده‌ای نیست و کار فوری باقی نمانده است.</div>}
+      {todayCount === 0 && pastCount === 0 && <div className="all-clear">✓ چک سررسیدشده‌ای نیست و کار فوری باقی نمانده است.</div>}
       {overdue.slice(0,3).map(row => <div className="exception-row" key={row.id}>
         <span>چک {row.party} از سررسید <bdi>{date(row.due_on)}</bdi> گذشته است — <bdi>{moneyWithUnit(row.amount_minor,row.currency)}</bdi></span>
-        <a className="btn" href="#cheques">رسیدگی</a></div>)}
+        <a className="btn" href={'#cheques/'+row.id}>رسیدگی</a></div>)}
 
       </section>
       <section className="card">

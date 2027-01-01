@@ -193,6 +193,8 @@ final class LookupController
         }
 
         return ['id' => (string) $row->id, 'label' => implode(' · ', array_filter($parts, fn ($v) => $v !== null && $v !== ''))]
+            + (isset($row->code, $row->label) ? ['name' => $row->label,
+                'description' => implode(' · ', array_filter([$row->code, ...array_slice($parts, 2)], fn ($v) => $v !== null && $v !== ''))] : [])
             + (isset($row->fund_kind) ? ['currency' => $row->currency] : []);
     }
 }

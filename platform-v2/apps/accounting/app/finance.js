@@ -97,14 +97,16 @@ export default function Finance({ title, permissions }) {
     const params = new URLSearchParams(values(e.currentTarget))
     const selectedCurrency = e.currentTarget.elements.namedItem('fund_id')?.dataset.currency
     const path = '/finance/reports/' + report
-    if (e.nativeEvent.submitter?.value === 'excel') {
-      params.set('format','excel')
-      perform(() => download(path + '?' + params))
-    } else perform(async () => {
+    perform(async () => {
       const { data } = await request(path + '?' + params)
       setBankCurrency(selectedCurrency)
-      setResult(data)
+      setResult({...data,filters:params.toString()})
     })
+  }
+  function cell(key,value,row) {
+    if (key==='account_id' && result.account_labels?.[value]) return result.account_labels[value]
+    if (key==='party_id' && result.party_labels?.[value]) return result.party_labels[value]
+    return displayCell(key,value,row)
   }
   return <>
     <PageHeader title={title}>
@@ -143,15 +145,16 @@ export default function Finance({ title, permissions }) {
       </>}
     </>}
     
-    {!pane && <DataCard title="گزارش گردش" toolbar={<form className="w-100 m-0" key={reportFormKey} onSubmit={query}><FilterRow>
+    {!pane && <DataCard title="گزارش گردش"
+      onExcel={()=>perform(()=>download('/finance/reports/'+report+'?format=excel&'+(result.filters || '')))} toolbar={<form className="w-100 m-0" key={reportFormKey} onSubmit={query}><FilterRow>
       <label className="field"><span className="form-label">گزارش</span><select className="form-select" value={report} onChange={e => { setReport(e.target.value); setResult(null) }}>{reports.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       {[['from','از تاریخ شمسی'],['to','تا تاریخ شمسی'],party,code,['fund_id','بانک یا صندوق']].map(definition => field(definition,'report'))}
       <label className="field"><span className="form-label">ارز</span><select className="form-select" name="currency"><option value="">همه</option>{currency[2].map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
-      <button className="btn btn-outline-secondary" disabled={busy}>نمایش</button><button className="btn btn-outline-secondary" disabled={busy} value="excel">خروجی اکسل</button>
+      <button className="btn btn-outline-secondary" disabled={busy}>نمایش</button>
       <button className="btn btn-outline-secondary" type="button" disabled={busy} onClick={() => {setReportFormKey(reportFormKey+1);setResult(null)}}>پاک‌کردن فیلتر</button>
     </FilterRow></form>}>
     {result && <><p>{report === 'bank' && 'مانده آغاز: ' + moneyWithUnit(result.opening_minor,bankCurrency || result.rows[0]?.currency) + ' · مانده پایان: ' + moneyWithUnit(result.closing_minor,bankCurrency || result.rows[0]?.currency)}</p>
-      {result.rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{Object.keys(result.rows[0]).map(key => <th key={key}>{({id:'شناسه',journal_id:'شناسه سند',account_id:'سرفصل',party_id:'طرف‌حساب',currency:'ارز',debit_minor:'بدهکار',credit_minor:'بستانکار',balance_minor:'مانده',rial_minor:'معادل ریال',usd_minor:'معادل دلار',effective_on:'تاریخ میلادی',jalali_date:'تاریخ شمسی',number:'شماره',missing_usd:'تعداد بدون نرخ دلار'})[key]}</th>)}</tr></thead><tbody>{result.rows.map((row,i) => <tr key={i}>{Object.entries(row).map(([key,value]) => <td key={key}><bdi dir={key.endsWith('_minor') ? 'ltr' : 'auto'}>{displayCell(key,value,row)}</bdi></td>)}</tr>)}</tbody></table></div> : <EmptyState>گردشی یافت نشد.</EmptyState>}</>}
+      {result.rows.length ? <div className="table-responsive" tabIndex={0}><table className="table table-vcenter card-table table-hover"><thead><tr>{Object.keys(result.rows[0]).map(key => <th key={key}>{({id:'شناسه',journal_id:'شناسه سند',account_id:'سرفصل',party_id:'طرف‌حساب',currency:'ارز',debit_minor:'بدهکار',credit_minor:'بستانکار',balance_minor:'مانده',rial_minor:'معادل ریال',usd_minor:'معادل دلار',effective_on:'تاریخ میلادی',jalali_date:'تاریخ شمسی',number:'شماره',missing_usd:'تعداد بدون نرخ دلار'})[key]}</th>)}</tr></thead><tbody>{result.rows.map((row,i) => <tr key={i}>{Object.entries(row).map(([key,value]) => <td key={key}><bdi dir={key.endsWith('_minor') ? 'ltr' : 'auto'}>{cell(key,value,row)}</bdi></td>)}</tr>)}</tbody></table></div> : <EmptyState>گردشی یافت نشد.</EmptyState>}</>}
     {!result && <EmptyState>{report==='trial'?'در حال دریافت تراز…':'فیلتر گزارش را انتخاب کنید.'}</EmptyState>}
     </DataCard>}
   </section>

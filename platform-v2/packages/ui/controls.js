@@ -45,11 +45,11 @@ export function RowActions({ children }) {
   </details>
 }
 
-export function DataCard({ title, toolbar, action, footer, children }) {
+export function DataCard({ title, toolbar, action, footer, children, onExcel }) {
   const card = useRef(null)
   return <section className="card" ref={card}>
     {(title || toolbar || action) && <div className="card-header d-flex flex-wrap align-items-center gap-3">
-      {title && <h2 className="card-title">{title}</h2>}{action && <div className="card-actions ms-auto">{action}</div>}{toolbar}<TableTools card={card} title={title}/>
+      {title && <h2 className="card-title">{title}</h2>}{action && <div className="card-actions ms-auto">{action}</div>}{toolbar}<TableTools onExcel={onExcel} card={card} title={title}/>
     </div>}
     {children}
     {footer && <div className="card-footer">{footer}</div>}

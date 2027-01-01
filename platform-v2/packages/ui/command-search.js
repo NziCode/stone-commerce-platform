@@ -24,11 +24,12 @@ export function CommandSearch({links,request,permissions,recent,close}) {
   const [query,setQuery] = useState('')
   const [result,setResult] = useState(null)
   const [index,setIndex] = useState(0)
-  const [retry,setRetry] = useState(0)
+  const [revision,setRevision] = useState(0)
   const input = useRef(null)
+  const queued = useRef(null)
   const term = normalize(query)
   const ready = term.length >= 2 || /^\d$/.test(term)
-  const key = query+'|'+retry
+  const key = query+'|'+revision
   const pending = ready && result?.key !== key
   const failed = ready && !pending && result?.error
   useEffect(() => {
@@ -73,6 +74,15 @@ export function CommandSearch({links,request,permissions,recent,close}) {
   }
   const active = Math.min(index,options.length-1)
   useEffect(() => {document.getElementById('hit-'+active)?.scrollIntoView({block:'nearest'})},[active,result])
+  const first = options[0]?.href
+  useEffect(()=>{
+    if (pending || queued.current !== key) return
+    queued.current = null
+    if (!failed && first) {
+      close()
+      location.hash = first
+    }
+  },[pending,key,first,failed,close])
   function choose(item) {
     if (!item || pending) return
     close()
@@ -82,10 +92,15 @@ export function CommandSearch({links,request,permissions,recent,close}) {
     <div className="query-box"><IconSearch/><input ref={input} data-initial-focus type="search" role="combobox" aria-label="جست‌وجوی سراسری"
       aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-activedescendant={active>=0?'hit-'+active:undefined}
       placeholder="نام، شمارهٔ سند، کد سنگ یا نام صفحه…" maxLength={100} value={query}
-      onChange={e=>{setQuery(e.target.value);setIndex(0)}}
+      onChange={e=>{queued.current=null;setQuery(e.target.value);setRevision(n=>n+1);setIndex(0)}}
       onKeyDown={e=>{
         if(e.isComposing) return
-        if(e.key==='Enter'){e.preventDefault();choose(options[active])}
+        if(e.key==='Escape') queued.current=null
+        if(e.key==='Enter'){
+          e.preventDefault()
+          if(pending) queued.current=key
+          else choose(options[active])
+        }
         if(options.length && ['ArrowDown','ArrowUp'].includes(e.key)){
           e.preventDefault()
           setIndex((active+(e.key==='ArrowDown'?1:-1)+options.length)%options.length)
@@ -102,12 +117,12 @@ export function CommandSearch({links,request,permissions,recent,close}) {
             <Symbol size={20}/><div><strong>{item.type==='sales' && item.id && (item.status==='proforma'?'پیش‌فاکتور ':'فاکتور ')}{item.type==='purchases' && item.id && 'خرید '+digits(item.id)+' · '}<Match text={['sales','cheques','purchases'].includes(item.type)?digits(item.title):item.title} term={term}/></strong>
             <small><Match text={[item.subtitle,item.party,item.plate].filter(Boolean).join(' · ')} term={term}/></small></div>
             <div>{item.amount!=null && moneyWithUnit(item.amount,item.currency)}{item.date && <small>{date(item.date)}</small>}</div>
-            {item.status!=null && <StatusBadge status={item.status} label={item.type==='parties'?(Number(item.status)?'فعال':'غیرفعال'):undefined}/>}
+            {item.status!=null && <StatusBadge status={item.status} tone={item.type==='parties'?(Number(item.status)?'bg-green-lt':'bg-secondary-lt'):undefined} label={item.type==='parties'?(Number(item.status)?'فعال':'غیرفعال'):undefined}/>}
           </div>
         </div>
       })}
     </div>
-    {failed ? <p role="alert">دریافت نتیجه‌ها ممکن نشد. <button className="btn btn-outline-secondary" onClick={()=>setRetry(retry+1)}>تلاش دوباره</button></p>
+    {failed ? <p role="alert">دریافت نتیجه‌ها ممکن نشد. <button className="btn btn-outline-secondary" onClick={()=>setRevision(n=>n+1)}>تلاش دوباره</button></p>
       : !options.length && !pending && <p role="status">{ready?'نتیجه‌ای برای «'+query+'» پیدا نشد. نام کوتاه‌تر یا شمارهٔ سند را امتحان کنید.':'حداقل دو حرف یا یک رقم بنویسید.'}</p>}
   </div>
 }

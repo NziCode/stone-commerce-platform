@@ -21,7 +21,7 @@ function exportRows(rows, title) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function TableTools({ card, title }) {
+export function TableTools({ card, title, onExcel }) {
   const [columns, setColumns] = useState([])
   const [hidden, setHidden] = useState([])
   const [selected, setSelected] = useState([])
@@ -86,7 +86,13 @@ export function TableTools({ card, title }) {
         }}/>{name}
       </label>)}</div>
     </details>
-    <button className="btn btn-sm btn-outline-secondary" type="button" onClick={save} title="خروجی CSV برای اکسل"><IconDownload size={16}/> خروجی</button>
+    {onExcel ? <details className="dropdown export-menu">
+      <summary className="btn btn-sm btn-outline-secondary"><IconDownload size={16}/> خروجی</summary>
+      <div className="dropdown-menu show">
+        <button type="button" className="dropdown-item" onClick={e=>{e.currentTarget.closest('details').open=false;onExcel()}}>همهٔ نتیجه‌ها، اکسل</button>
+        <button type="button" className="dropdown-item" onClick={e=>{e.currentTarget.closest('details').open=false;save()}}>همین جدول، CSV</button>
+      </div>
+    </details> : <button className="btn btn-sm btn-outline-secondary" type="button" onClick={save} title="خروجی CSV برای اکسل"><IconDownload size={16}/> خروجی</button>}
     <button className="btn btn-sm btn-outline-secondary" type="button" onClick={print} title="چاپ جدول"><IconPrinter size={16}/> چاپ</button>
     <SelectionStatus card={card} onChange={setSelected}/>
   </div>

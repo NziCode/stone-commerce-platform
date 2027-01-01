@@ -108,8 +108,9 @@ export default function Cheques({ title, permissions, initialQuery, initialId })
       <p>{rows[0].party_name} · {moneyWithUnit(rows[0].amount_minor,rows[0].currency_code)} · سررسید {displayDate(rows[0].due_on)}</p>
       <a href="#cheques">بازگشت به فهرست</a>
     </article>}
-    {!pane && !initialId && <DataCard title="تقویم سررسید"  toolbar={<ListSearch list={search} count={search.result?.rows.length} placeholder="شمارهٔ چک، بانک یا طرف‌حساب"
-      extra={<button type="button" className="btn btn-outline-secondary" disabled={search.loading} onClick={()=>run(()=>download('/finance/cheques?all=1&format=excel&'+search.filters))}>خروجی اکسل</button>}>
+    {!pane && !initialId && <DataCard title="تقویم سررسید"
+      onExcel={()=>run(()=>download('/finance/cheques?all=1&format=excel&'+search.filters))}
+      toolbar={<ListSearch list={search} count={search.result?.rows.length} placeholder="شمارهٔ چک، بانک یا طرف‌حساب">
       {['from','to','bank','party_id'].map(key => field(key))}
       {field('status', {'':'همه وضعیت‌ها',...statuses})}
       {field('direction', {'':'هر دو جهت',...directionLabels})}

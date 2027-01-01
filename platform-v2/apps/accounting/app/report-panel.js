@@ -91,11 +91,12 @@ export default function ReportPanel({ statements = false }) {
   return <section className="vstack gap-3" dir="rtl" id={statements ? 'statements' : 'reports'}>
 
     <DataCard title={statements ? 'گردش و ماندهٔ طرف‌حساب' : 'نتیجهٔ گزارش'} toolbar={<>
+    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FilterRow>
     <Field label="نوع نما"><select className="form-select" value={mode} disabled={busy} onChange={event => {
       setMode(event.target.value); setResult(null); setApplied(null); setError('')
     }}>{Object.entries(statements ? {statement:'صورتحساب طرف',debit:'بدهکاران',credit:'بستانکاران'} : reports)
       .map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
-    <form className="w-100 m-0" onSubmit={submit} key={mode + filterVersion}><fieldset disabled={busy} className="border-0 p-0 m-0"><FilterRow>{isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}}/>}
+      {isStatement && <ReferencePicker name="party_id" label="طرف‌حساب" lookup={{kind:"statement-party"}}/>}
       {(isStatement || (!statements && !snapshots.includes(mode))) &&
         <NumericField name="from" kind="date" label="از تاریخ شمسی" required={false}/>}
       <NumericField name="to" kind="date" defaultValue={asOf} required={false} label={snapshots.includes(mode) || (statements && !isStatement) ? 'تاریخ مبنا (شمسی)' : 'تا تاریخ شمسی'}/>

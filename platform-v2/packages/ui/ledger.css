@@ -242,10 +242,10 @@ body:has(.ledger), .ledger.page { background:var(--bg); color:var(--text); font-
   .band .acts { position:fixed; bottom:0; inset-inline:0; background:var(--card); padding:10px 14px; z-index:10; }
   .band .acts .btn { flex:1; }
   .ledger .workspace:has(.acts) { padding-bottom:84px; }
-  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) .acts { position:static; padding:0; background:none; }
-  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) { padding-bottom:0; }
-  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) .band-row { display:block; }
-  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses) .acts .btn { flex:none; margin-top:10px; min-height:32px; font-size:12px; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses, #waybills) .acts { position:static; padding:0; background:none; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses, #waybills) { padding-bottom:0; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses, #waybills) .band-row { display:block; }
+  .ledger .workspace:has([data-document-form], #purchases, #parties, #cheques, #finance, #expenses, #waybills) .acts .btn { flex:none; margin-top:10px; min-height:32px; font-size:12px; }
   .home-grid { grid-template-columns:100%; gap:14px; }
   .x-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .x-kpi { padding:12px; min-height:78px; gap:5px; }
@@ -515,8 +515,6 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
   #sales .table-tools { align-self:center!important; }
 }
 @media(max-width:991.98px) {
-  .ledger .workspace:has(#waybills) .acts { position:static; background:none; padding:0; }
-  .ledger #waybills .band-row { display:block; }
   .ledger #waybills .acts .btn { font-size:12px; padding-inline:8px; }
   .ledger .band .acts { gap:6px; }
   .ledger .workspace:has(#finance,#expenses,#cheques,#purchases) .band .acts .btn { padding-inline:9px; }
@@ -547,3 +545,26 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
 .ledger #purchase-detail td form .card-body { padding:6px; min-width:145px; }
 .ledger #purchase-detail td form .form-actions { margin-top:6px; padding:4px; }
 .ledger #purchase-detail td form .form-actions .btn { min-height:32px; }
+
+.ledger .export-menu .dropdown-menu { inset-inline-start:auto; inset-inline-end:0; min-width:185px; }
+.ledger .export-menu .dropdown-item { color:var(--ink); background:var(--card); }
+.ledger .export-menu .dropdown-item:is(:hover,:focus-visible) { background:var(--info-bg); color:var(--info); }
+@media(min-width:992px) {
+  .ledger .list-footer > nav { width:auto!important; flex:1; }
+  .ledger #expenses .list-inputs { display:grid; grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr)); }
+  .ledger #expenses .list-inputs > * { min-width:0; }
+  .ledger :is(#statements,#reports) .card-header:has(.table-tools) form { flex-basis:100%; }
+  .ledger :is(#statements,#reports) .filter-row .col-md { min-width:114px; max-width:210px; }
+}
+@media(max-width:991.98px) {
+  .ledger #waybills .band .util { top:24px; transform:none; }
+  .ledger #waybills .band h1 { min-height:44px; }
+  .ledger #waybills .band .acts .btn { margin-top:10px; }
+}
+@media(min-width:992px) and (max-width:1240px) {
+  .ledger #expenses .list-inputs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ledger #expenses .query-box { grid-column:1/-1; }
+}
+@media(max-width:767.98px) {
+  .ledger #waybills .band .util { top:40px; }
+}
