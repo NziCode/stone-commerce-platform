@@ -53,7 +53,7 @@ function CashChart({ flows, currency }) {
       const token = name => getComputedStyle(host).getPropertyValue('--' + name).trim()
       chart = new ApexCharts(host, {
         chart:{foreColor:token('muted'),background:'transparent',type:'bar',height:180,fontFamily:'Vazirmatn',toolbar:{show:false},animations:{enabled:false}},
-        colors:[token('info'),token('cta')], stroke:{width:0}, dataLabels:{enabled:false},
+        colors:[token('info'),token('cta')], fill:{opacity:1}, stroke:{width:0}, dataLabels:{enabled:false},
         series:series.map(({name,original}) => ({name,data:original.map(value => Number(BigInt(value) * 10000n / maximum) / 100)})),
         xaxis:{categories:flows.map(month => monthNames[Number(month.label.slice(-2))-1])},
         yaxis:{labels:{show:false}},
@@ -62,7 +62,12 @@ function CashChart({ flows, currency }) {
       })
       await chart.render()
     }).catch(() => { if (!cancelled) setFailure(true) })
-    return () => { cancelled = true; chart?.destroy() }
+    return () => {
+      cancelled = true
+      // ApexCharts removes resize listeners on destroy, but leaves a queued redraw alive.
+      clearTimeout(chart?.w?.globals?.resizeTimer)
+      chart?.destroy()
+    }
   },[flows,currency,hasData,theme])
   if (!hasData) return <EmptyState>گردش وجهی در این بازه ثبت نشده است.</EmptyState>
   return <><div className="overflow-hidden" role="img" aria-label="نمودار ورود و خروج وجه به تفکیک ماه" ref={node}/>

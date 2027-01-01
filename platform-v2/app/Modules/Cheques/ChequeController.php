@@ -131,6 +131,18 @@ final class ChequeController
             return Workbook::download('cheques', $rows ? [array_keys($rows[0]), ...$rows] : []);
         }
 
+        if ($request->filled('id') && $rows) {
+            $row = $rows[0];
+            $rows[0]['allowed'] = ChequeService::allowed($row['direction'], $row['status']);
+            $fundId = match (true) {
+                $row['direction'] === 'issued' => DB::table('ac_cheques')->where('id', $row['id'])->value('issuer_fund_id'),
+                $row['status'] === 'deposited' => DB::table('ac_cheque_events')->where('cheque_id', $row['id'])
+                    ->orderByDesc('event_no')->value('cash_account_id'),
+                default => null,
+            };
+            $rows[0]['fixed_bank'] = $fundId ? DB::table('ac_cash_accounts')->find($fundId, ['id', 'name']) : null;
+        }
+
         $names = DB::table('ac_parties')->whereIn('id', array_column($rows, 'party_id'))->pluck('name_fa', 'id');
 
         return ['rows' => array_map(fn ($row) => $row + ['party_name' => $names[$row['party_id']] ?? null], $rows)];

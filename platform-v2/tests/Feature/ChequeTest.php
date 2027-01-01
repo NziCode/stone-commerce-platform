@@ -121,3 +121,28 @@ it('rejects every unlisted state transition in the rule matrix', function () {
         }
     }
 });
+
+it('returns the service actions for each cheque detail and keeps authorization and conflicts', function () {
+    $url = $this->base.'cheques';
+    foreach (['issued', 'received'] as $direction) {
+        $id = $this->postJson($url, chequeFixture($this, $direction), ['Idempotency-Key' => 'detail-'.$direction])
+            ->assertCreated()->json('id');
+        $detail = $url.'?id='.$id;
+        $transition = $url.'/'.$id.'/transition';
+        if ($direction === 'received') {
+            $this->postJson($transition, ['status' => 'deposited', 'date' => '1405-01-02', 'cash_account_id' => $this->fund],
+                ['Idempotency-Key' => 'detail-deposit'])->assertSuccessful();
+        }
+        $this->getJson($detail)->assertOk()->assertJsonPath('rows.0.fixed_bank.id', $this->fund)
+            ->assertJsonPath('rows.0.fixed_bank.name', 'Fake bank');
+        foreach (['registered', 'deposited', 'collected', 'bounced', 'returned', 'cancelled', 'endorsed'] as $status) {
+            DB::table('ac_cheques')->where('id', $id)->update(['status' => $status]);
+            $this->getJson($detail)->assertOk()->assertJsonPath('rows.0.allowed', ChequeService::allowed($direction, $status));
+        }
+    }
+    $body = ['status' => 'returned', 'date' => '1405-01-03'];
+    $this->postJson($transition, $body, ['Idempotency-Key' => 'detail-conflict'])->assertConflict();
+    $this->actingAs(stageUser(Role::Viewer));
+    $this->getJson($detail)->assertForbidden();
+    $this->postJson($transition, $body, ['Idempotency-Key' => 'detail-denied'])->assertForbidden();
+});

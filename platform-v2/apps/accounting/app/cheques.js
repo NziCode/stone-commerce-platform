@@ -8,7 +8,7 @@ import { DataCard, FormSection, EmptyState } from '../../../packages/ui/controls
 
 import { date as displayDate, moneyWithUnit, digits } from '../../../packages/ui/values'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Accounts, ReferenceField, account, fund, party } from './reference-picker'
 import { download, request } from '../lib/api'
 
@@ -86,11 +86,12 @@ export default function Cheques({ title, permissions, initialQuery, initialId })
   return <>
     <PageHeader title={title}>
       {pane && <button className="btn btn-outline-secondary" onClick={()=>setPane('')}>بازگشت به فهرست</button>}
-      {edit && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => {setAction('book');setPane('new');run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}}>نمایش دسته‌چک‌ها</button>}
-      {edit && pane!=='new' && <button className="btn btn-primary" data-new-document onClick={()=>{setAction('received');setPane('new')}}>ثبت چک</button>}
+      {initialId && <a className="btn btn-outline-secondary" href="#cheques">بازگشت به فهرست</a>}
+      {!initialId && edit && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => {setAction('book');setPane('new');run(async () => setBooks((await request('/finance/chequebooks')).data.rows))}}>نمایش دسته‌چک‌ها</button>}
+      {!initialId && edit && pane!=='new' && <button className="btn btn-primary" data-new-document onClick={()=>{setAction('received');setPane('new')}}>ثبت چک</button>}
     </PageHeader>
     <section className="vstack gap-3" dir="rtl">
-<p role="status">{message}</p>
+    {message && <p role="status">{message}</p>}
     {edit && pane && <>
       {action==='book' && books.length > 0 && <ul>{books.map(book => <li key={digits(book.id)}>{book.label} · شناسه {digits(book.id)} · شماره‌های {digits(book.first_number)} تا {digits(book.last_number)}</li>)}</ul>}
       <div className="operation-tabs">{Object.entries(forms).filter(([id])=>id!=='reverse'||permissions.includes('ledger.reverse')).map(([id,[label]])=>
@@ -103,11 +104,7 @@ export default function Cheques({ title, permissions, initialQuery, initialId })
     </>}
     
     {initialId && !rows.length && <p role="status">{search.error || (search.result?'چک یافت نشد.':'در حال دریافت چک…')}</p>}
-    {!pane && initialId && rows[0] && <article className="card card-body">
-      <h3>چک {digits(rows[0].cheque_number)} · {rows[0].bank_name}</h3>
-      <p>{rows[0].party_name} · {moneyWithUnit(rows[0].amount_minor,rows[0].currency_code)} · سررسید {displayDate(rows[0].due_on)}</p>
-      <a href="#cheques">بازگشت به فهرست</a>
-    </article>}
+    {initialId && rows[0] && <ChequeDetail row={rows[0]} permissions={permissions} search={search}/>}
     {!pane && !initialId && <DataCard title="تقویم سررسید"
       onExcel={()=>run(()=>download('/finance/cheques?all=1&format=excel&'+search.filters))}
       toolbar={<ListSearch list={search} count={search.result?.rows.length} placeholder="شمارهٔ چک، بانک یا طرف‌حساب">
@@ -121,5 +118,126 @@ export default function Cheques({ title, permissions, initialQuery, initialId })
         <td>{moneyWithUnit(row.amount_minor,row.currency_code)}</td><td><StatusBadge status={row.status} label={statuses[row.status]}/></td></tr>)}</tbody>
     </table></div> : <EmptyState>{search.loading?'در حال دریافت چک‌ها…':!search.result?'هنوز بارگذاری نشده':search.filters?'چکی برای این فیلتر یافت نشد.':'هنوز چکی ثبت نشده است.'}</EmptyState>}</DataCard>}
   </section>
+  </>
+}
+
+const actions = {
+  deposited:'واگذاری به بانک', collected:'وصول', bounced:'برگشت', returned:'عودت',
+  cancelled:'ابطال', endorsed:'ظهرنویسی', reverse:'اصلاح وصول یا پرداخت قطعی',
+}
+function tehranDate() {
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
+    timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit',
+  }).format(new Date()).replaceAll('/','-')
+}
+
+function ChequeDetail({row, permissions, search}) {
+  const [action,setAction] = useState('')
+  const [review,setReview] = useState(null)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  const [message,setMessage] = useState('')
+  const locked = useRef(false)
+  const command = useRef(null)
+  const number = digits(row.cheque_number)
+  const amount = moneyWithUnit(row.amount_minor,row.currency_code)
+  const label = key => key==='collected' && row.direction==='issued' ? 'پرداخت قطعی' : actions[key]
+  const allowed = permissions.includes('cheques.write') ? [...(row.allowed ?? [])] : []
+  if (row.status==='collected' && permissions.includes('cheques.write') && permissions.includes('ledger.reverse')) allowed.push('reverse')
+  const others = allowed.filter(key=>!['collected','bounced','reverse'].includes(key))
+  const bankRequired = ['deposited','collected'].includes(action)
+  const disabled = busy || search.loading || Boolean(search.error)
+  function choose(key) {
+    setAction(key)
+    setReview(null)
+    setError('')
+    setMessage('')
+  }
+  function preview(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const body = read(form)
+    if (action!=='reverse') body.status = action
+    if (bankRequired && row.fixed_bank) body.cash_account_id = row.fixed_bank.id
+    if (bankRequired && !body.cash_account_id) return setError('بانک را انتخاب کنید.')
+    if (action==='endorsed' && (!body.endorsee_party_id || !body.endorsee_account_id)) return setError('گیرنده و سرفصل او را انتخاب کنید.')
+    const bank = bankRequired ? row.fixed_bank?.name || form.querySelector('[data-picker="cash_account_id"] button').textContent : row.bank_name
+    setError('')
+    setReview({body,bank})
+  }
+  async function submit() {
+    if (locked.current || disabled || !review) return
+    locked.current = true
+    setBusy(true)
+    setError('')
+    const path = '/finance/cheques/'+row.id+(action==='reverse'?'/reverse-settlement':'/transition')
+    const fingerprint = JSON.stringify([path,review.body])
+    try {
+      if (command.current?.fingerprint !== fingerprint) command.current = {fingerprint,key:crypto.randomUUID()}
+      await request(path,{method:'POST',body:review.body,idempotencyKey:command.current.key})
+      command.current = null
+      setMessage(label(action)+' چک '+number+' با موفقیت ثبت شد.')
+      setAction('')
+      setReview(null)
+      search.reload()
+    } catch (cause) {
+      if (cause.status===409) {
+        setError('وضعیت چک تغییر کرده است. پیش از ادامه، وضعیت تازه را بررسی کنید.')
+        search.reload()
+      } else setError(cause.status ? cause.message : 'پاسخ سرور دریافت نشد. با همین اطلاعات دوباره تلاش کنید.')
+      setReview(null)
+    } finally {
+      locked.current = false
+      setBusy(false)
+    }
+  }
+  const button = (key,style='btn btn-outline-secondary') =>
+    <button type="button" key={key} className={style} disabled={disabled} onClick={()=>choose(key)}>{label(key)}</button>
+  return <>
+    <article className="card card-body vstack gap-3">
+      <h3 className="card-header d-flex flex-wrap gap-2">چک {number} <StatusBadge status={row.status} label={statuses[row.status]}/>
+        {row.overdue && <StatusBadge status="bounced" label="گذشته از موعد"/>}</h3>
+      <dl className="sale-facts">
+        {[['جهت',directionLabels[row.direction]],['طرف‌حساب',row.party_name],['بانک',row.bank_name],['شعبه',row.branch_name],
+          ['تاریخ صدور',displayDate(row.issued_on)],['سررسید',displayDate(row.due_on)],['مبلغ',amount]].map(([key,value])=>
+          <div key={key}><dt>{key}</dt><dd><bdi>{value || '—'}</bdi></dd></div>)}
+      </dl>
+      {message && <strong role="status" style={{color:'var(--ok)'}}>{message}</strong>}
+      {search.error && <div role="alert">{search.error} <button className="btn" onClick={search.reload}>دریافت دوباره</button></div>}
+      {!allowed.includes(action) && allowed.length>0 && <div className="d-flex gap-2 flex-wrap">
+        {allowed.includes('collected') && button('collected','btn btn-primary')}
+        {allowed.includes('bounced') && button('bounced')}
+        {allowed.includes('reverse') && button('reverse')}
+        {others.length>0 && <details className="dropdown export-menu">
+          <summary className="btn btn-outline-secondary dropdown-toggle">کارهای دیگر</summary>
+          <div className="dropdown-menu show">{others.map(key=>button(key,'dropdown-item'))}</div>
+        </details>}
+      </div>}
+    </article>
+    {error && <strong role="alert" style={{color:'var(--bad)'}}>{error}</strong>}
+    {allowed.includes(action) && <form key={action} onSubmit={preview} className="m-0">
+      <div hidden={!!review}>
+        <FormSection title={label(action)+' چک '+number} disabled={disabled || !!review}>
+          <ReferenceField name="date" label={names.date} required defaultValue={tehranDate()}/>
+          {bankRequired && (row.fixed_bank
+            ? <label className="field"><span className="form-label">بانک</span><input readOnly className="form-control" value={row.fixed_bank.name}/></label>
+            : <ReferenceField name="cash_account_id" label="بانک" required lookup={fund({fund_kind:'bank',currency:row.currency_code})}/>)}
+          {action==='endorsed' && <ReferenceField name="endorsee_party_id" label={names.endorsee_party_id} required lookup={party()}/>}
+          {action==='endorsed' && <ReferenceField name="endorsee_account_id" label={names.endorsee_account_id} required lookup={account('liability',{no_fund:1})}/>}
+          {action==='reverse' && <ReferenceField name="bank_reference" label={names.bank_reference} required/>}
+          <button className="btn btn-primary">بررسی پیش از ثبت</button>
+          <button type="button" className="btn" onClick={()=>choose('')}>انصراف</button>
+        </FormSection>
+      </div>
+      {review && <section className="card card-body vstack gap-3">
+        <h3>{label(action)} چک {number}</h3>
+        <p className="m-0">{amount} · بانک {review.bank} · تاریخ {displayDate(review.body.date)}</p>
+        {['bounced','returned','cancelled'].includes(action) && <strong>سند برگشتی در دفترکل ثبت می‌شود.</strong>}
+        <div className="d-flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary" disabled={disabled} onClick={submit}>ثبت {label(action)}</button>
+          <button type="button" className="btn" disabled={disabled} onClick={()=>setReview(null)}>ویرایش</button>
+        </div>
+      </section>}
+    </form>}
   </>
 }

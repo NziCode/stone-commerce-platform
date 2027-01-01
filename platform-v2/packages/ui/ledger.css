@@ -568,3 +568,11 @@ body:has(.print-document), .print-document.card { background:white; color:#06194
 @media(max-width:767.98px) {
   .ledger #waybills .band .util { top:40px; }
 }
+
+.ledger .apexcharts-tooltip.apexcharts-theme-light,
+.ledger .apexcharts-tooltip.apexcharts-theme-dark {
+  background:var(--card); color:var(--text); border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.ledger .apexcharts-tooltip[class*="apexcharts-theme-"] .apexcharts-tooltip-title {
+  background:var(--card-2); border-color:var(--line); color:var(--ink);
+}
